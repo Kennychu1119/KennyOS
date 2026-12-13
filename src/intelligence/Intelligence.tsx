@@ -181,10 +181,10 @@ export function Intelligence() {
   </article>
 
   const prompts = [
-    t('Explain how an F1 race strategy works.', '解释 F1 比赛策略是如何制定的。'),
-    t('Help me build something interesting.', '帮我做一个有意思的项目。'),
-    t('How does artificial intelligence work?', '人工智能是怎么工作的？'),
-    t('Tell me about KennyOS.', '给我介绍一下 KennyOS。'),
+    t('What can I explore in KennyOS?', '我可以在 KennyOS 里探索什么？'),
+    t('How do I make race strategy calls in PITWALL?', '在 PITWALL 里怎么制定比赛策略？'),
+    t('How does Atlas Research map a question?', 'Atlas Research 如何把问题变成知识地图？'),
+    t('What did Kenny build for GTA V?', 'Kenny 为 GTA V 做了哪些模组？'),
   ]
 
   return <article className="ki-app"><div className="ki-layout">
@@ -210,7 +210,13 @@ export function Intelligence() {
       </header>
       <div className="ki-options">
         {statusControl}
-        {isAvailable && <label className="ki-access">{t('Access code', '访问码')}<input type="password" autoComplete="off" value={access} maxLength={128} disabled={busy} onChange={event => setAccess(event.target.value)} /></label>}
+        {isAvailable && <div className="ki-access-hint">
+          <label className="ki-access">
+            {t('Access code', '访问码')}
+            <input type="password" autoComplete="off" aria-describedby="ki-birthday-hint" value={access} maxLength={128} disabled={busy} onChange={event => setAccess(event.target.value)} />
+          </label>
+          <small id="ki-birthday-hint">{t('Hint: Kenny was born in 2008.', '提示：Kenny 出生于 2008 年。')}</small>
+        </div>}
         {active && <div className="ki-chat-actions">
           <button type="button" className="ki-quiet" disabled={busy} onClick={() => { setTitle(active.title); setEditing(true) }}>{t('Rename', '重命名')}</button>
           <button type="button" className="ki-quiet" disabled={busy} onClick={() => setConfirm('one')}>{t('Delete chat', '删除对话')}</button>

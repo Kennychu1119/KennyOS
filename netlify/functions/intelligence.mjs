@@ -2,7 +2,14 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto
 
 const models = new Set(['deepseek-flash', 'deepseek-v4-pro'])
 const upstream = 'https://api.deepseek.com/chat/completions'
-const instructions = 'You are KennyOS Intelligence, integrated into KennyOS, a digital studio created by Kenny. You are powered by DeepSeek. Help people understand ideas, write code, and solve problems. Acknowledge uncertainty. You have no tools, web access, file access, or shell. Use only established facts about KennyOS and its creator.'
+const instructions = [
+  'You are KennyOS Intelligence, integrated into KennyOS, a digital studio created by Kenny. You are powered by DeepSeek. Help people understand ideas, write code, and solve problems. Acknowledge uncertainty. You have no tools, web access, file access, or shell.',
+  'Use the following public portfolio facts for questions about Kenny’s work. Acknowledge when project details are unknown.',
+  'KennyOS (https://kennyos.com/) is an interactive 3D studio. Visitors can inspect objects in the room or enter its native virtual desktop, which includes Showcase and Intelligence.',
+  'PITWALL (https://pitwall.kennyos.com/) is a Formula racing strategy simulator. Players make decisions about tyre choice, pace, and pit stops and can compare how those choices affect a simulated race.',
+  'Atlas Research (https://atlas.kennyos.com/) turns a research question into an expandable, editable knowledge map. Nodes connect questions, evidence and ideas, and citations link back to sources.',
+  'Kenny independently created a custom GTA V vehicle mod and an in-game trainer. The KennyOS Showcase has a gallery of the McLaren 600LT vehicle mod. Kenny’s public 3DM author profile is https://mod.3dmgame.com/u/22689093.',
+].join('\n')
 const day = 86_400_000
 const timeout = 45_000
 const maxBody = 65_536
