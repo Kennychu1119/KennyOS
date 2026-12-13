@@ -210,10 +210,13 @@ export function Intelligence() {
       </header>
       <div className="ki-options">
         {statusControl}
-        {isAvailable && <label className="ki-access">
-          {t('Access code', '访问码')}
-          <input type="password" autoComplete="off" value={access} maxLength={128} disabled={busy} onChange={event => setAccess(event.target.value)} />
-        </label>}
+        {isAvailable && <div className="ki-access-hint">
+          <label className="ki-access">
+            {t('Access code', '访问码')}
+            <input type="password" autoComplete="off" aria-describedby="ki-birthday-hint" value={access} maxLength={128} disabled={busy} onChange={event => setAccess(event.target.value)} />
+          </label>
+          <small id="ki-birthday-hint">{t('Hint: Kenny was born in 2008.', '提示：Kenny 出生于 2008 年。')}</small>
+        </div>}
         {active && <div className="ki-chat-actions">
           <button type="button" className="ki-quiet" disabled={busy} onClick={() => { setTitle(active.title); setEditing(true) }}>{t('Rename', '重命名')}</button>
           <button type="button" className="ki-quiet" disabled={busy} onClick={() => setConfirm('one')}>{t('Delete chat', '删除对话')}</button>

@@ -32,6 +32,8 @@
 .ki-bar > div, .ki-status, .ki-chat-actions, .ki-confirm, .ki-access { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .ki-status { color: var(--os-muted); }
 .ki-access input { width: min(132px, 36cqw); }
+.ki-access-hint { display: grid; gap: 3px; }
+.ki-access-hint small { color: var(--os-muted); font-size: inherit; }
 .ki-confirm { width: 100%; }
 .ki-confirm input { min-width: 0; flex: 1; }
 .ki-mobile-history { display: none; }
