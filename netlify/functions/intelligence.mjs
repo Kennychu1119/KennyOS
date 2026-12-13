@@ -35,7 +35,7 @@ function configuration(env) {
   const { DEEPSEEK_API_KEY: key, DEEPSEEK_CHAT_MODEL: chat, DEEPSEEK_REASONING_MODEL: reasoning,
     INTELLIGENCE_ACCESS_CODE: code, INTELLIGENCE_REDIS_URL: address, INTELLIGENCE_REDIS_TOKEN: token } = env
   const url = URL.parse(address ?? '')
-  if (!key?.trim() || !models.has(chat) || !models.has(reasoning) || !code || code.length < 24 || code.length > 128 || !token?.trim()
+  if (!key?.trim() || !models.has(chat) || !models.has(reasoning) || !code || code.length < 3 || code.length > 128 || !token?.trim()
     || !url || url.protocol !== 'https:' || !url.hostname.endsWith('.upstash.io') || url.href !== url.origin + '/') return null
   return { key, chat, reasoning, code, url: url.href, token }
 }
