@@ -192,8 +192,9 @@
   color: var(--os-ink); font-size: 12px; user-select: none;
 }
 .os-menu-group { display: flex; min-width: 0; align-items: center; gap: 7px; }
+.os-menu-right { flex: none; }
 .os-menu button {
-  min-width: 31px; height: 30px; border: 1px solid transparent;
+  flex: none; min-width: 31px; height: 30px; border: 1px solid transparent;
   border-radius: 6px; background: none; color: inherit;
   display: inline-flex; justify-content: center; gap: 6px; align-items: center; padding: 0 7px;
 }
@@ -207,7 +208,7 @@
 .os-menu .os-system-trigger svg:last-child { width: 12px; height: 12px; flex: none; }
 .os-system-trigger svg { width: 20px; height: 20px; color: var(--os-accent); }
 .os-active-app {
-  border-left: 1px solid var(--os-border); padding-left: 11px;
+  min-width: 0; border-left: 1px solid var(--os-border); padding-left: 11px;
   color: var(--os-muted); font-weight: 630; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
 }
 .os-clock {
@@ -277,8 +278,28 @@
   box-shadow: inset 0 1px 1px var(--os-rim), inset 0 -1px var(--os-well),
     0 12px 26px -11px var(--os-shadow), 0 3px 8px -4px var(--os-shadow);
 }
+.direct .os-menu {
+  padding-top: env(safe-area-inset-top);
+  height: calc(var(--os-bar-height) + env(safe-area-inset-top));
+  padding-inline: max(clamp(8px, 1.3cqw, 16px), env(safe-area-inset-left)) max(clamp(8px, 1.3cqw, 16px), env(safe-area-inset-right));
+}
+.direct .os-workspace {
+  top: calc(var(--os-bar-height) + env(safe-area-inset-top) + 10px);
+  bottom: calc(var(--os-dock-height) + env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+}
+.direct .os-overlay-system .os-panel, .direct .os-overlay-center .os-panel {
+  top: calc(var(--os-bar-height) + env(safe-area-inset-top) + 5px);
+  max-height: calc(100% - var(--os-bar-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+}
+.direct .os-overlay-system .os-panel { left: max(9px, env(safe-area-inset-left)); }
+.direct .os-overlay-center .os-panel { right: max(9px, env(safe-area-inset-right)); }
+.app[data-mobile="true"] .window-bar { height: 44px; flex: 0 0 44px; }
+.app[data-mobile="true"] .os-window-actions button { width: 44px; height: 40px; }
+.app[data-mobile="true"] .os-menu button { min-height: 36px; }
 .dock button {
-  width: clamp(27px, 9.3cqw, 46px); height: clamp(38px, 11cqw, 51px);
+  width: clamp(27px, 8.6cqw, 46px); height: clamp(38px, 11cqw, 51px);
   position: relative; padding: 2px 1px 9px; border: 1px solid transparent;
   background: transparent; color: var(--os-ink); border-radius: 6px;
   display: grid; place-items: center;
@@ -404,10 +425,10 @@
 }
 @container (max-height: 375px) {
   .desktop { --os-bar-height: 34px; --os-dock-height: 57px; }
-  .dock { bottom: 4px; }
+  .dock { bottom: max(4px, env(safe-area-inset-bottom)); }
   .dock button { height: 40px; }
   .os-dock-glyph { width: min(30px, 7cqw); }
-  .os-overlay-palette .os-panel { top: 8%; }
+  .os-overlay-palette .os-panel { top: 8%; max-height: 88%; }
 }
 
 .workbench { padding: clamp(14px, 2.2cqw, 24px); font-size: 13px; line-height: 1.5; }

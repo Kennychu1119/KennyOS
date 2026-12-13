@@ -10,8 +10,13 @@
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 * { box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; min-width: 280px; }
+button, summary, a { touch-action: manipulation; }
 button { font: inherit; color: inherit; }
 button:not(:disabled) { cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
 [hidden] { display: none !important; }
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px; }
+}

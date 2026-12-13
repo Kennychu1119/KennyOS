@@ -242,7 +242,7 @@ function Session({ state, dispatch, appearance, reduced, fallback, lighting, cha
             {returnToStudio && <button type="button" className="os-return exit" aria-label={t("Return to Studio", "返回工作室")} onClick={leave}><Icon name="back" /><span>{t("Studio", "工作室")}</span></button>}
           </div>
         </header>
-        {fallback && <p className="desktop-notice" role="status">{t("Studio unavailable. Desktop is open.", "3D 工作室暂不可用，已进入桌面。")}</p>}
+        {fallback && <p className="desktop-notice" role="status">{t("Studio unavailable. Desktop is open.", "3D 工作室暂不可用，已切换至直达桌面。")}</p>}
         <div className="os-workspace" ref={connectWorkspace} data-compact={compact}>
           <Workspace open={open} active={active} layout={preferences.shortcuts} />
           {measurable && appIds.map(id => {
@@ -272,7 +272,7 @@ function Session({ state, dispatch, appearance, reduced, fallback, lighting, cha
               </>
             )}
             {overlay === 'shutdown' && <div className="os-power-confirm">
-              <h2>{t("Shut down KennyOS?", "要关闭 KennyOS 吗？")}</h2><p>{t("The virtual display will turn off. Your workspace will be here when you power on.", "虚拟显示器将关闭。下次开机时仍能继续使用当前工作区。")}</p>
+              <h2>{t("Shut down KennyOS?", "确定关闭 KennyOS？")}</h2><p>{t("The virtual display will turn off. Your workspace will be here when you power on.", "虚拟显示器即将关闭，重新开机后仍可继续当前工作区。")}</p>
               <button type="button" className="os-secondary" data-autofocus onClick={() => setOverlay(null)}>{t("Cancel", "取消")}</button>
               <button type="button" className="os-secondary" data-sound="custom" onClick={() => { setOverlay(null); power.request('shutdown') }}>{t("Shut Down", "关机")}</button>
             </div>}
@@ -282,7 +282,7 @@ function Session({ state, dispatch, appearance, reduced, fallback, lighting, cha
                 <div className="os-launcher-apps">{appIds.map(id => <button key={id} type="button" onClick={() => open(id)}><Icon name={id} />{appName(id, language)}</button>)}</div>
                 {state.recent.length > 0 && <><p>{t("Recent applications", "最近使用")}</p><div className="os-launcher-apps">{state.recent.map(id => <button key={id} type="button" onClick={() => open(id)}>{appName(id, language)}</button>)}</div></>}
                 <p>{t("Workspace", "工作区")}</p>
-                <button type="button" onClick={() => { apply({ shortcuts: preferences.shortcuts === 'grid' ? 'column' : 'grid' }); setOverlay(null) }}>{preferences.shortcuts === 'grid' ? t("Arrange shortcuts in a column", "将快捷方式排成一列") : t("Arrange shortcuts in a grid", "将快捷方式排列为网格")}</button>
+                <button type="button" onClick={() => { apply({ shortcuts: preferences.shortcuts === 'grid' ? 'column' : 'grid' }); setOverlay(null) }}>{preferences.shortcuts === 'grid' ? t("Arrange shortcuts in a column", "快捷方式改为单列") : t("Arrange shortcuts in a grid", "快捷方式改为网格")}</button>
                 <p>{t("System", "系统")}</p>
                 <button type="button" onClick={() => open('about')}>{t("About KennyOS", "关于 KennyOS")}</button>
                 <button type="button" onClick={() => open('settings')}>{t("Settings", "设置")}</button>
@@ -346,7 +346,7 @@ export function Desktop(props: DesktopProps) {
       {visible && !power.lit && <div className="os-display-off" role="region" aria-label={t("Virtual display power", "虚拟显示器电源")}>
         {power.state === 'sleeping' || power.state === 'powered-off' ? <>
           <span className="os-power-led" aria-hidden="true" />
-          <button type="button" data-sound="custom" ref={powerButton} onClick={power.recover}>{power.state === 'sleeping' ? t("Wake display", "唤醒显示器") : t("Power On", "开机")}</button>
+          <button type="button" data-sound="custom" ref={powerButton} onClick={power.recover}>{power.state === 'sleeping' ? t("Wake display", "唤醒屏幕") : t("Power On", "开机")}</button>
           {returnToStudio && <button type="button" onClick={returnToStudio}>{t("Return to Studio", "返回工作室")}</button>}
         </> : <span role="status">{power.state === 'restarting' ? t("Restarting KennyOS…", "KennyOS 正在重启…") : t("Shutting down KennyOS…", "KennyOS 正在关机…")}</span>}
       </div>}

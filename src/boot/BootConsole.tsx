@@ -122,24 +122,24 @@ export function BootConsole({ lines, ready, direct, desktopTarget, reduced, star
     }
   }
 
-  const waiting = (id: string, pending: string) => lines[id] ?? info(lines.fallback ? t("Stopped before this step. Direct desktop selected.", "此步骤未运行，已切换到直达桌面。") : pending)
+  const waiting = (id: string, pending: string) => lines[id] ?? info(lines.fallback ? t("Stopped before this step. Direct desktop selected.", "此步骤未运行，已切换至直达桌面。") : pending)
   const studioActive = !direct || !!lines.fallback
-  const skipped = info(t("Skipped for direct desktop.", "直达桌面，已跳过此步骤。"))
+  const skipped = info(t("Skipped for direct desktop.", "直达桌面模式，已跳过。"))
   const groups: BootLine[][] = [
     [info(date.toISOString())],
-    [studioActive ? waiting('module', t("Waiting for the studio runtime module...", "正在等待工作室模块加载…")) : skipped],
-    [studioActive ? waiting('renderer', t("Waiting for WebGL initialization...", "正在等待 WebGL 初始化…")) : skipped, ...(lines.fallback ? [lines.fallback] : [])],
+    [studioActive ? waiting('module', t("Waiting for the studio runtime module...", "等待工作室模块加载…")) : skipped],
+    [studioActive ? waiting('renderer', t("Waiting for WebGL initialization...", "等待 WebGL 初始化…")) : skipped, ...(lines.fallback ? [lines.fallback] : [])],
     direct
-      ? [info(t("External studio resources are not required for direct desktop.", "直达桌面无需加载工作室资源。"))]
-      : [waiting('scene', t("Waiting for the base scene...", "正在等待基础场景…")),
+      ? [info(t("External studio resources are not required for direct desktop.", "直达桌面模式无需加载 3D 工作室资源。"))]
+      : [waiting('scene', t("Waiting for the base scene...", "等待基础场景构建…")),
         ...(['model', 'materials', 'environment'] as const).flatMap(id => lines[id] ? [lines[id]] : [])],
-    [studioActive ? waiting('interactions', t("Waiting for the studio interaction registry...", "正在等待工作室互动模块…")) : skipped],
-    [waiting('desktop', t("Waiting for the React desktop shell...", "正在等待桌面初始化…"))],
-    [direct ? skipped : waiting('projection', t("Waiting for monitor projection setup...", "正在等待显示器投影设置…"))],
+    [studioActive ? waiting('interactions', t("Waiting for the studio interaction registry...", "等待交互模块注册…")) : skipped],
+    [waiting('desktop', t("Waiting for the React desktop shell...", "等待桌面环境挂载…"))],
+    [direct ? skipped : waiting('projection', t("Waiting for monitor projection setup...", "等待显示器投影对齐…"))],
     [
-      !direct ? waiting('frame', t("Waiting for the first studio frame...", "正在等待工作室首帧…")) : info(t("Direct desktop selected.", "已选择直达桌面。")),
+      !direct ? waiting('frame', t("Waiting for the first studio frame...", "等待首帧画面渲染…")) : info(t("Direct desktop selected.", "已选择直达桌面。")),
       ...(ready && elapsedReady !== null
-        ? [info(replay ? t("Current KennyOS session is ready.", "当前 KennyOS 会话已就绪。") : t(`Required startup checks completed in ${elapsedReady} ms.`, `必要的启动检查已完成，耗时 ${elapsedReady} 毫秒。`))]
+        ? [info(replay ? t("Current KennyOS session is ready.", "当前 KennyOS 会话已就绪。") : t(`Required startup checks completed in ${elapsedReady} ms.`, `启动自检已完成，耗时 ${elapsedReady} ms。`))]
         : []),
     ],
   ]
@@ -148,7 +148,7 @@ export function BootConsole({ lines, ready, direct, desktopTarget, reduced, star
     <div className="boot-console" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("KennyOS startup", "KennyOS 启动")}
       data-mode={replay ? 'replay' : 'full'} data-ready={ready} data-reduced={reduced}
       data-fade={fade} onKeyDown={keys}>
-      <header className="boot-title"><span className="boot-icon" aria-hidden="true">&gt;_</span><span>{t("KennyOS Console", "KennyOS 控制台")}</span><span className="boot-title-note">{t("Simulated session", "模拟会话")}</span>{!leaving && <LanguageSwitch />}</header>
+      <header className="boot-title"><span className="boot-icon" aria-hidden="true">&gt;_</span><span>{t("KennyOS Console", "KennyOS 控制台")}</span><span className="boot-title-note">{t("Simulated session", "本地模拟会话")}</span>{!leaving && <LanguageSwitch />}</header>
       <div className="boot-log" ref={output} tabIndex={0} aria-label={t("Startup output", "启动日志")}>
         <div className="boot-banner">{site.name} Console Host [Version {site.version}]<br />Copyright (c) 2026 KennyOS Studio.</div>
         {commands.map((command, index) => {
@@ -166,13 +166,13 @@ export function BootConsole({ lines, ready, direct, desktopTarget, reduced, star
       </div>
       <div className="boot-actions">
         {!leaving && <SoundToggle />}
-        {!leaving && <button className="boot-skip" type="button" onClick={() => setSkip(true)} disabled={skip}>{t("Skip Boot", "跳过启动画面")} <span aria-hidden="true">Esc</span></button>}
-        {!ready && slow && !direct && <button type="button" onClick={openDesktop}>{t("Open desktop directly", "直接打开桌面")}</button>}
-        <span className="boot-status" role="status">{leaving ? t("Opening KennyOS", "正在打开 KennyOS") : ready ? t("Runtime ready", "已就绪") : slow ? t("Still initializing", "仍在初始化") : t("Initializing", "正在初始化")}</span>
+        {!leaving && <button className="boot-skip" type="button" onClick={() => setSkip(true)} disabled={skip}>{t("Skip Boot", "跳过启动")} <span aria-hidden="true">Esc</span></button>}
+        {!ready && slow && !direct && <button type="button" onClick={openDesktop}>{t("Open desktop directly", "直接进入桌面")}</button>}
+        <span className="boot-status" role="status">{leaving ? t("Opening KennyOS", "正在进入 KennyOS") : ready ? t("Runtime ready", "已就绪") : slow ? t("Still initializing", "仍在初始化") : t("Initializing", "正在初始化")}</span>
       </div>
       {confirmed && <section className="boot-confirm" aria-label={t("Runtime initialization complete", "初始化完成")}>
         <h1>{site.name} {t(site.tagline, '交互式数字工作室')}</h1>
-        <p>{t("Runtime initialization complete.", "初始化完成。")}<br />{alreadyEnabled ? t("Press ENTER to begin.", "按回车键开始。") : t("START or ENTER begins with sound.", "点击开始或按回车键，开启声音并进入。")}</p>
+        <p>{t("Runtime initialization complete.", "初始化完成。")}<br />{alreadyEnabled ? t("Press ENTER to begin.", "按 Enter 键进入。") : t("START or ENTER begins with sound.", "点击开始或按 Enter 键，开启声音并进入。")}</p>
         <button className="boot-start" ref={start} type="button" onClick={begin}>{t("[ START ]", "[ 开始 ]")}</button>
       </section>}
     </div>

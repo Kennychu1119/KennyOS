@@ -31,8 +31,15 @@ export function inspectionPose(id: InspectionId, aspect: number): Pose {
   const framing = inspectionFraming[id]
   const target = new Vector3(...framing.at)
   const position = new Vector3(...framing.from)
+  const portrait = MathUtils.clamp((.75 - aspect) / .3, 0, 1)
   const scale = id === 'gallery' ? Math.max(1, 1.02 / aspect) : id === 'artwork' ? Math.max(1, .78 / aspect) : 1 + .25 * MathUtils.clamp((1.45 - aspect) / .64, 0, 1)
-  const framingScale = id === 'keyboard' ? Math.max(scale, .65 / aspect) : scale
+  const portraitScale = portrait > 0 && id !== 'gallery' && id !== 'artwork'
+    ? Math.min(1.56, Math.max(scale, .70 / aspect))
+    : scale
+  const framingScale = id === 'keyboard' ? Math.max(scale, .65 / aspect) : portraitScale
+  if (portrait > 0 && id !== 'gallery' && id !== 'artwork') {
+    target.y -= (id === 'keyboard' ? .14 : .18) * portrait
+  }
   position.sub(target).multiplyScalar(framingScale).add(target)
   return { position, target }
 }
@@ -42,9 +49,10 @@ export function explorePose(aspect: number, yaw: number, pitch: number): Pose {
   const arm = pose.position.sub(pose.target)
   const distance = Math.hypot(arm.x, arm.z)
   const overviewYaw = Math.atan2(arm.x, arm.z)
-  // Keep the camera inside the right wall at every aspect ratio.
-  const wallYaw = Math.asin(MathUtils.clamp((4.72 - pose.target.x) / distance, -1, 1))
-  const angle = Math.min(overviewYaw + yaw, wallYaw)
+  // Keep the camera inside the studio walls at every aspect ratio.
+  const rightWallYaw = Math.asin(MathUtils.clamp((4.72 - pose.target.x) / distance, -1, 1))
+  const leftWallYaw = Math.asin(MathUtils.clamp((-5.72 - pose.target.x) / distance, -1, 1))
+  const angle = MathUtils.clamp(overviewYaw + yaw, leftWallYaw, rightWallYaw)
   arm.set(Math.sin(angle) * distance, arm.y + pitch, Math.cos(angle) * distance)
   pose.position.add(pose.target)
   return pose

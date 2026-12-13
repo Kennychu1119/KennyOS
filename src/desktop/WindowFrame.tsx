@@ -87,7 +87,7 @@ export function WindowFrame({ window, area, compact, active, order, dispatch, ch
         <h2 id={'title-' + id}>
           <button
             className="os-window-title" type="button"
-            title={expanded ? name : t("Drag to move. Arrow keys move, Shift + arrows resize.", "拖动或按方向键移动。按住 Shift 再按方向键可调整大小。")}
+            title={expanded ? name : t("Drag to move. Arrow keys move, Shift + arrows resize.", "拖动标题栏移动，方向键微调位置，Shift + 方向键调整大小。")}
             onPointerDown={event => begin(event, 'move')} onKeyDown={arrows}
             onDoubleClick={() => { if (!compact) dispatch({ type: 'maximize', id }) }}
             {...handlers}

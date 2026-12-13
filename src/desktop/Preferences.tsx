@@ -13,7 +13,7 @@ export type PreferenceProps = {
   reset: () => void
 }
 
-const wallpaperNames = { fusion: '融合', field: '光域', grid: '装配' } as const
+const wallpaperNames = { fusion: '融合', field: '光域', grid: '网格' } as const
 
 export function PreferencesPanel({ preferences, theme, lighting, reduced, changePreferences, changeLighting, reset }: PreferenceProps) {
   const { t } = useLocale()
@@ -38,15 +38,15 @@ export function PreferencesPanel({ preferences, theme, lighting, reduced, change
         ))}</div>
       </fieldset>
       <fieldset>
-        <legend>{t("Motion", "动画")}</legend>
+        <legend>{t("Motion", "动态效果")}</legend>
         <div className="os-switch">
           <button type="button" aria-pressed={preferences.motion === 'system'} onClick={() => changePreferences({ motion: 'system' })}>{t("Follow system", "跟随系统")}</button>
-          <button type="button" aria-pressed={preferences.motion === 'reduce'} onClick={() => changePreferences({ motion: 'reduce' })}>{t("Reduce", "减少动画")}</button>
+          <button type="button" aria-pressed={preferences.motion === 'reduce'} onClick={() => changePreferences({ motion: 'reduce' })}>{t("Reduce", "减弱效果")}</button>
         </div>
-        <label className="os-check"><input type="checkbox" checked={preferences.parallax} disabled={reduced} onChange={event => changePreferences({ parallax: event.target.checked })} /> {t("Wallpaper parallax", "壁纸随指针移动")}</label>
+        <label className="os-check"><input type="checkbox" checked={preferences.parallax} disabled={reduced} onChange={event => changePreferences({ parallax: event.target.checked })} /> {t("Wallpaper parallax", "壁纸视差跟随")}</label>
       </fieldset>
       <fieldset>
-        <legend>{t("Studio lighting", "工作室光照")}</legend>
+        <legend>{t("Studio lighting", "工作室光影")}</legend>
         <div className="os-switch">{(['day', 'night'] as const).map(mode => (
           <button key={mode} type="button" aria-pressed={lighting === mode} onClick={() => changeLighting(mode)}>{t(mode, lightingNames[mode])}</button>
         ))}</div>

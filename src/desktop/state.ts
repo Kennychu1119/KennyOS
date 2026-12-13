@@ -8,7 +8,7 @@ export type Preferences = { theme: Theme; wallpaper: Wallpaper; motion: 'system'
 export type Area = { width: number; height: number }
 export type Rect = Area & { x: number; y: number }
 export type AppWindow = { id: AppId; rect: Rect; minimized: boolean; maximized: boolean }
-export type DesktopState = { preferences: Preferences; windows: AppWindow[]; recent: AppId[] }
+export type DesktopState = { preferences: Preferences; windows: AppWindow[]; recent: AppId[]; lightingManual?: boolean }
 
 export type Action =
   | { type: 'preferences'; value: Partial<Preferences> }
@@ -18,6 +18,10 @@ export type Action =
   | { type: 'reset' }
 
 export const desktopKey = 'kennyos.desktop'
+export function defaultLightingByTime(now = new Date()): 'day' | 'night' {
+  const hour = now.getHours()
+  return hour >= 6 && hour < 18 ? 'day' : 'night'
+}
 const defaults: Preferences = { theme: 'system', wallpaper: 'fusion', motion: 'system', parallax: false, lighting: 'day', shortcuts: 'grid' }
 
 function record(value: unknown): Record<string, unknown> {
@@ -25,7 +29,12 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 export function readDesktop(): DesktopState {
-  const state: DesktopState = { preferences: { ...defaults }, windows: [], recent: [] }
+  const state: DesktopState = {
+    preferences: { ...defaults, lighting: defaultLightingByTime() },
+    windows: [],
+    recent: [],
+    lightingManual: false,
+  }
   try {
     const stored = record(JSON.parse(localStorage.getItem(desktopKey) ?? 'null'))
     if (stored.version !== 1) return state
@@ -34,7 +43,10 @@ export function readDesktop(): DesktopState {
     if (typeof wallpaper === 'string' && Object.hasOwn(wallpapers, wallpaper)) state.preferences.wallpaper = wallpaper as Wallpaper
     if (motion === 'system' || motion === 'reduce') state.preferences.motion = motion
     if (shortcuts === 'grid' || shortcuts === 'column') state.preferences.shortcuts = shortcuts
-    if (lighting === 'day' || lighting === 'night') state.preferences.lighting = lighting
+    if (stored.lightingManual === true && (lighting === 'day' || lighting === 'night')) {
+      state.preferences.lighting = lighting
+      state.lightingManual = true
+    }
     if (Array.isArray(stored.recent)) state.recent = [...new Set(stored.recent.filter(isAppId))].slice(0, 5)
     if (typeof parallax === 'boolean') state.preferences.parallax = parallax
     if (Array.isArray(stored.windows)) {
@@ -87,7 +99,10 @@ export function activeWindow(windows: AppWindow[]) {
 }
 
 export function desktopReducer(state: DesktopState, action: Action): DesktopState {
-  if (action.type === 'preferences') return { ...state, preferences: { ...state.preferences, ...action.value } }
+  if (action.type === 'preferences') {
+    const manual = action.value.lighting !== undefined ? true : state.lightingManual
+    return { ...state, lightingManual: manual, preferences: { ...state.preferences, ...action.value } }
+  }
   if (action.type === 'reset') return { ...state, windows: [] }
   const existing = state.windows.find(item => item.id === action.id)
   if (action.type === 'open') {

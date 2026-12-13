@@ -21,7 +21,7 @@
 }
 .soundtrack-range input { grid-column: 1; grid-row: 2; width: 100%; margin: 0; accent-color: var(--os-accent); }
 .soundtrack-range > span:last-child { grid-row: 2; font-variant-numeric: tabular-nums; }
-@media (max-width: 560px) {
-  .studio-language .sound-toggle { min-width: 38px; }
+@media (max-width: 700px) {
+  .studio-language .sound-toggle { min-width: 44px; }
   .studio-language .sound-toggle span { display: none; }
 }

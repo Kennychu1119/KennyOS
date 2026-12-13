@@ -5,7 +5,7 @@ import type { StudioMaterials } from './materials'
 export type StudioLighting = 'day' | 'night'
 
 const presets = {
-  day: { ambient: .93, sun: 2.7, bounce: 1.19, lamp: 14, gallery: 1.35, environment: .66, exposure: 1.01 },
+  day: { ambient: .86, sun: 2.38, bounce: 1.04, lamp: 14, gallery: 1.35, environment: .62, exposure: .94 },
   night: { ambient: .40, sun: .24, bounce: .37, lamp: 19, gallery: 11.8, environment: .54, exposure: 1.03 },
 } as const
 
@@ -34,11 +34,23 @@ export function createLighting(scene: THREE.Scene, m: StudioMaterials) {
   gallery.target.position.set(3.16, 2.06, -2.30)
   const rim = new THREE.PointLight('#88b9cc', 0, 4.0, 2)
   rim.position.set(1.54, 2.16, -.59)
-  scene.add(ambient, key, key.target, bounce, bounce.target, lamp, lamp.target, gallery, gallery.target, rim)
+  const hoverLight = new THREE.PointLight('#ffe8c4', 0, 2.2, 2)
+  scene.add(ambient, key, key.target, bounce, bounce.target, lamp, lamp.target, gallery, gallery.target, rim, hoverLight)
   let mode: StudioLighting = 'day'
+  let hoverGoal = 0
 
   function setMonitorHover(hover: boolean) {
     rim.intensity = (mode === 'day' ? .45 : 1.6) + (hover ? 2.7 : 0)
+  }
+
+  function setObjectHover(at: readonly [number, number, number] | null, immediate = false) {
+    if (at) {
+      hoverLight.position.set(at[0], at[1], at[2])
+      hoverGoal = mode === 'day' ? 1.35 : 1.75
+    } else {
+      hoverGoal = 0
+    }
+    if (immediate) hoverLight.intensity = hoverGoal
   }
 
   let lampOn = false
@@ -47,14 +59,14 @@ export function createLighting(scene: THREE.Scene, m: StudioMaterials) {
   const day = presets.day
   const night = presets.night
   const colors = [
-    [ambient.color, '#f2f3f1', '#8aabc9'],
-    [ambient.groundColor, '#a4917b', '#504a43'],
-    [key.color, '#fff0df', '#94bad8'],
-    [bounce.color, '#f1f2ff', '#b0c6ee'],
+    [ambient.color, '#e9edf2', '#8aabc9'],
+    [ambient.groundColor, '#9e8c78', '#504a43'],
+    [key.color, '#ffead4', '#94bad8'],
+    [bounce.color, '#eaeef9', '#b0c6ee'],
   ].map(([target, from, to]) => ({
     target: target as THREE.Color, from: new THREE.Color(from), to: new THREE.Color(to),
   }))
-  const dayBackground = new THREE.Color('#9e9485')
+  const dayBackground = new THREE.Color('#92887a')
   const nightBackground = new THREE.Color('#171b22')
   const background = new THREE.Color()
   scene.background = background
@@ -81,12 +93,14 @@ export function createLighting(scene: THREE.Scene, m: StudioMaterials) {
     const lampGoal = Number(lampOn)
     const step = (value: number, next: number) =>
       immediate || Math.abs(value - next) < .002 ? next : THREE.MathUtils.damp(value, next, 9, delta)
-    const changed = nightMix !== goal || lampMix !== lampGoal
+    const changed = nightMix !== goal || lampMix !== lampGoal || hoverLight.intensity !== hoverGoal
     if (changed) {
       nightMix = step(nightMix, goal)
       lampMix = step(lampMix, lampGoal)
+      hoverLight.intensity = immediate || Math.abs(hoverLight.intensity - hoverGoal) < .01
+        ? hoverGoal : THREE.MathUtils.damp(hoverLight.intensity, hoverGoal, 14, delta)
     }
-    return { ...applyLevels(), active: nightMix !== goal || lampMix !== lampGoal }
+    return { ...applyLevels(), active: nightMix !== goal || lampMix !== lampGoal || hoverLight.intensity !== hoverGoal }
   }
 
   function setLighting(next: StudioLighting, hover = false, immediate = true) {
@@ -119,5 +133,5 @@ export function createLighting(scene: THREE.Scene, m: StudioMaterials) {
     if (mode === preset) scene.environment = texture
   }
 
-  return { key, setLighting, setMonitorHover, setEnvironment, environmentTextures, advance, toggleLamp, lampOn: () => lampOn, nightMix: () => nightMix }
+  return { key, setLighting, setMonitorHover, setObjectHover, setEnvironment, environmentTextures, advance, toggleLamp, lampOn: () => lampOn, nightMix: () => nightMix }
 }

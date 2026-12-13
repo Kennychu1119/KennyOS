@@ -9,11 +9,12 @@ import { desktopReducer, readDesktop, saveDesktop } from './desktop/state'
 import type { ScreenAppearance } from './identity/wallpaper'
 import { Mark } from './identity/Mark'
 import type { CameraState } from './studio/camera'
-import { studioObjects } from './studio/interactionTypes'
+import { persistGuideDismissed, readGuideDismissed, studioCueIds, studioObjects } from './studio/interactionTypes'
 import type { Hover, Inspection, ObjectId } from './studio/interactionTypes'
 import type { StudioLighting } from './studio/lighting'
 import type { mountStudio } from './studio/runtime'
 import { StudioInspection } from './studio/StudioInspection'
+import { StudioGuide } from './studio/StudioGuide'
 import { useLocale } from './locale/context'
 import { LanguageSwitch } from './locale/LanguageSwitch'
 import { atlasNode, objectName } from './locale/labels'
@@ -60,6 +61,15 @@ export default function App() {
   const [exploring, setExploring] = useState(false)
   const [lamp, setLamp] = useState(false)
   const [windowOpen, setWindowOpen] = useState(false)
+  const [guideDismissed, setGuideDismissed] = useState(readGuideDismissed)
+  const [guideFading, setGuideFading] = useState(false)
+  const [initialReveal, setInitialReveal] = useState(false)
+  const [entryBanner, setEntryBanner] = useState<'hidden' | 'show' | 'fade'>('hidden')
+  const guideShown = useRef(false)
+  const guideDone = useRef(guideDismissed)
+  const revealedOnce = useRef(false)
+  const pendingEntryBanner = useRef(true)
+  const activityRef = useRef<() => void>(() => {})
   const windowChoice = useRef(windowOpen)
   useLayoutEffect(() => {
     windowChoice.current = windowOpen
@@ -70,6 +80,7 @@ export default function App() {
   const lightingChoice = useRef<StudioLighting>(lighting)
   const lampChoice = useRef<boolean | undefined>(undefined)
   const host = useRef<HTMLDivElement>(null)
+  const cuesHost = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
   const entry = useRef<HTMLButtonElement>(null)
   const restoreEntryFocus = useRef(false)
@@ -82,6 +93,8 @@ export default function App() {
   const fallback = failure ? { text: failure, level: 'warning' as const } : undefined
   const inMonitor = state === 'monitor'
   const studioVisible = state === 'arriving' || state === 'studio'
+  const guideVisible = !bootActive && !direct && state === 'studio' && !guideDismissed
+  const markersActive = !bootActive && !direct && state === 'studio' && (exploring || initialReveal)
   const showBack = state === 'approaching' || state === 'to-inspection' || state === 'inspection'
 
   useEffect(() => saveDesktop(desktop), [desktop])
@@ -102,6 +115,7 @@ export default function App() {
   }, [audio, bootActive, direct, reduced])
 
   const replayStartup = useCallback(() => {
+    pendingEntryBanner.current = true
     focusAfterBoot.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     replay()
   }, [replay])
@@ -132,6 +146,39 @@ export default function App() {
     engine.current?.setScreenAppearance(appearance)
   }, [appearance])
 
+  const dismissGuide = useCallback((immediate = false) => {
+    if (guideDone.current) return
+    guideDone.current = true
+    persistGuideDismissed()
+    setGuideDismissed(true)
+    if (!immediate && !reduced && guideShown.current) setGuideFading(true)
+  }, [reduced])
+
+  useLayoutEffect(() => {
+    activityRef.current = () => dismissGuide()
+  }, [dismissGuide])
+
+  useEffect(() => {
+    if (!initialReveal) return
+    const timer = window.setTimeout(() => setInitialReveal(false), 4000)
+    return () => window.clearTimeout(timer)
+  }, [initialReveal])
+
+  useEffect(() => {
+    if (!guideFading) return
+    const timer = window.setTimeout(() => setGuideFading(false), 380)
+    return () => window.clearTimeout(timer)
+  }, [guideFading])
+
+  useEffect(() => {
+    if (entryBanner === 'hidden') return
+    const delay = entryBanner === 'show' ? 2600 : (reduced ? 0 : 650)
+    const timer = window.setTimeout(() => {
+      setEntryBanner(current => current === 'show' ? 'fade' : 'hidden')
+    }, delay)
+    return () => window.clearTimeout(timer)
+  }, [entryBanner, reduced])
+
   useEffect(() => {
     const canvasHost = host.current
     const desktopLayer = layer.current
@@ -146,7 +193,26 @@ export default function App() {
       window.clearTimeout(deadline)
       report('module', 'Studio JavaScript module loaded.', 'success')
       engine.current = mountStudio(canvasHost, desktopLayer, {
-        onState: setState, onHover: setHover, onInspection: setInspection, onExplore: setExploring,
+        onState: next => {
+          if (next === 'studio' && !revealedOnce.current) {
+            revealedOnce.current = true
+            setInitialReveal(true)
+          }
+          if (next === 'studio' && pendingEntryBanner.current) {
+            pendingEntryBanner.current = false
+            setEntryBanner('show')
+          } else if (next !== 'studio') {
+            setEntryBanner('hidden')
+          }
+          if (guideShown.current && !guideDone.current && next !== 'studio') {
+            guideDone.current = true
+            persistGuideDismissed()
+            setGuideDismissed(true)
+            setGuideFading(false)
+          }
+          setState(next)
+        },
+        onHover: setHover, onInspection: setInspection, onExplore: setExploring,
         onLamp: on => {
           lampChoice.current = on
           setLamp(on)
@@ -155,7 +221,8 @@ export default function App() {
         onBoot: report,
         onFlyby: audio.traffic,
         onInteraction: audio.cue,
-      }, lightingChoice.current, lampChoice.current, screenAppearance.current, mobileLayout.read())
+        onActivity: () => activityRef.current(),
+      }, lightingChoice.current, lampChoice.current, screenAppearance.current, mobileLayout.read(), cuesHost.current)
       engine.current.setDisplayPower(display.current.lit, display.current.sleeping)
       engine.current.setExteriorReducedMotion(startup.current.reduced)
       engine.current.setWindowOpen(windowChoice.current)
@@ -198,12 +265,14 @@ export default function App() {
 
   function chooseLighting(choice: StudioLighting) {
     if (lightingChoice.current === choice) return
+    dismissGuide()
     lightingChoice.current = choice
     desktopDispatch({ type: 'preferences', value: { lighting: choice } })
     engine.current?.changeLighting(choice)
   }
 
   function openDirect() {
+    dismissGuide(true)
     restoreEntryFocus.current = true
     setHover(null)
     setExploring(false)
@@ -212,9 +281,14 @@ export default function App() {
   }
 
   function activate(id: ObjectId) {
+    dismissGuide(true)
     if (menu.current) menu.current.open = false
     engine.current?.activate(id)
   }
+
+  useEffect(() => {
+    if (guideVisible) guideShown.current = true
+  }, [guideVisible])
 
   return (
     <>
@@ -225,37 +299,40 @@ export default function App() {
           <header className="studio-header">
             <span className="studio-brand" aria-label="KennyOS"><Mark /> KENNYOS</span>
             <div className="studio-tools" hidden={!studioVisible}>
-              <details ref={menu} className="object-menu">
+              <details ref={menu} className="object-menu" onToggle={event => { if (event.currentTarget.open) dismissGuide() }}>
                 <summary>{t("Objects", "物件")}</summary>
-                <nav aria-label={t("Studio objects", "工作室物件")}>
+                <nav aria-label={t("Studio objects", "室内物件")}>
                   {(Object.keys(studioObjects) as ObjectId[]).map(id => (
                     <button key={id} type="button" onClick={() => activate(id)}>{objectName(id, language)}</button>
                   ))}
-                  <button type="button" aria-pressed={lamp} data-sound="custom" onClick={() => engine.current?.toggleLamp()}>{t("Toggle desk lamp", "切换台灯")}</button>
+                  <button type="button" aria-pressed={lamp} data-sound="custom" onClick={() => engine.current?.toggleLamp()}>{t("Toggle desk lamp", "台灯开关")}</button>
                 </nav>
               </details>
               <button className="explore-control" type="button" aria-pressed={exploring} onClick={() => engine.current?.toggleExplore()}>{t("Explore", "探索")}</button>
-              <div className="lighting-switch" role="group" aria-label={t("Studio lighting", "工作室灯光")}>
-                <button type="button" aria-pressed={lighting === 'day'} onClick={() => chooseLighting('day')}>{t("Day", "白天")}</button>
-                <button type="button" aria-pressed={lighting === 'night'} onClick={() => chooseLighting('night')}>{t("Night", "夜晚")}</button>
+              <div className="lighting-switch" role="group" aria-label={t("Studio lighting", "工作室光影")}>
+                <button type="button" aria-pressed={lighting === 'day'} onClick={() => chooseLighting('day')}>{t("Day", "日间")}</button>
+                <button type="button" aria-pressed={lighting === 'night'} onClick={() => chooseLighting('night')}>{t("Night", "夜间")}</button>
               </div>
             </div>
             {!inMonitor && <div className="studio-language"><SoundToggle /><LanguageSwitch /></div>}
           </header>
+          <div className="studio-bottom-stack">
           <section className="studio-controls" aria-label={t("Workstation access", "工作站入口")} hidden={!studioVisible}>
-            <p>{exploring ? t("Drag to look around", "拖动查看四周") : hover?.object === 'monitor' ? t("Monitor ready", "显示器已就绪") : t("Select an object to explore", "选择一个物件，开始探索")}</p>
+            <p>{exploring ? t("Drag to look around", "拖动环顾四周") : hover?.object === 'monitor' ? t("Monitor ready", "点击即可进入桌面") : t("Select an object to explore", "选择任意物件开始探索")}</p>
             <div>
               <button ref={entry} className="enter" type="button" onClick={() => activate('monitor')}>{t("Enter workstation", "进入工作站")} <span aria-hidden="true">↗</span></button>
-              <button className="direct-button" type="button" onClick={openDirect}>{t("Open desktop directly", "直接打开桌面")}</button>
+              <button className="direct-button" type="button" onClick={openDirect}>{t("Open desktop directly", "直接进入桌面")}</button>
             </div>
-            {exploring && <div className="explore-actions" role="group" aria-label={t("Move studio viewpoint", "移动工作室视角")}>
+            {exploring && <div className="explore-actions" role="group" aria-label={t("Move studio viewpoint", "调整工作室视角")}>
               <button type="button" aria-label={t("Look left", "向左看")} onClick={() => engine.current?.moveExplore(-.045, 0)}>←</button>
               <button type="button" aria-label={t("Look right", "向右看")} onClick={() => engine.current?.moveExplore(.045, 0)}>→</button>
               <button type="button" aria-label={t("Raise viewpoint", "抬高视角")} onClick={() => engine.current?.moveExplore(0, .13)}>↑</button>
-              <button type="button" aria-label={t("Lower viewpoint", "降低视角")} onClick={() => engine.current?.moveExplore(0, -.13)}>↓</button>
+              <button type="button" aria-label={t("Lower viewpoint", "压低视角")} onClick={() => engine.current?.moveExplore(0, -.13)}>↓</button>
             </div>}
           </section>
-          {hover && <span aria-hidden="true" className="object-hint" style={{ left: Math.min(hover.x + 14, window.innerWidth - 166), top: Math.min(hover.y + 14, window.innerHeight - 45) }}>{hover.node ? atlasNode(hover.node, language).name : hover.object === 'lamp' ? t(hover.label, lamp ? '关闭台灯' : '打开台灯') : hover.object ? objectName(hover.object, language) : hover.label}</span>}
+          <StudioGuide visible={guideVisible} fading={guideFading} mobile={mobile} onDismiss={() => dismissGuide()} />
+          </div>
+          {hover && <span aria-hidden="true" className="object-hint" style={{ left: Math.min(hover.x + 14, window.innerWidth - 166), top: Math.min(hover.y + 14, window.innerHeight - 45) }}>{hover.node ? atlasNode(hover.node, language).name : hover.object === 'lamp' ? t(hover.label, lamp ? '台灯 · 关闭' : '台灯 · 开启') : hover.object ? objectName(hover.object, language) : hover.label}</span>}
           {showBack && <button className="exit" type="button" onClick={() => engine.current?.back()}>← {t("Back to Studio", "返回工作室")} <kbd>Esc</kbd></button>}
           {state === 'inspection' && inspection && <StudioInspection state={inspection} lamp={lamp} windowOpen={windowOpen} controls={{
             rotate: direction => engine.current?.rotate(direction),
@@ -271,6 +348,22 @@ export default function App() {
             keyInput: (code, held) => engine.current?.keyInput(code, held) ?? false,
             releaseKeys: () => engine.current?.releaseKeys(),
           }} heading={heading} />}
+          <div className="studio-cues" ref={cuesHost} data-active={markersActive} aria-hidden="true" hidden={!studioVisible || bootActive}>
+            {studioCueIds.map(id => (
+              <span key={id} className="studio-cue" data-cue={id} data-visible="false" data-hovered={hover?.object === id}>
+                <i />
+              </span>
+            ))}
+          </div>
+          {entryBanner !== 'hidden' && !bootActive && state === 'studio' && (
+            <div className="studio-entry-toast" data-phase={entryBanner} role="status" aria-live="polite">
+              <span className="studio-entry-dot" aria-hidden="true" />
+              <div>
+                <strong>Everything touchable</strong>
+                <span>{t('Tap or click objects to interact.', '轻触或点击室内物件，即可直接互动。')}</span>
+              </div>
+            </div>
+          )}
         </>
       )}
       <div className={direct || (mobile && inMonitor) ? 'desktop-layer direct' : 'desktop-layer'} ref={layer} hidden={!direct && !inMonitor} inert={!direct && !inMonitor}>

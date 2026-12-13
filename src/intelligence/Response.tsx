@@ -8,7 +8,7 @@ export function CopyText({ value, code = false }: { value: string; code?: boolea
     try { await navigator.clipboard.writeText(value); setResult(t('Copied', '已复制')) }
     catch { setResult(t('Copy unavailable', '无法复制')) }
   }
-  return <button type="button" className="ki-quiet" onClick={() => void copy()}>{result || (code ? t('Copy code', '复制代码') : t('Copy response', '复制回复'))}</button>
+  return <button type="button" className="ki-quiet" onClick={() => void copy()}>{result || (code ? t('Copy code', '复制代码') : t('Copy response', '复制回答'))}</button>
 }
 
 function inline(text: string) {

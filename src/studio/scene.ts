@@ -55,7 +55,7 @@ export function createStudioScene() {
     setBeaconFocus,
     prism, atlas, optics, carModel, carMarker, keyGroups,
     toggleLamp: lighting.toggleLamp, lampOn: lighting.lampOn,
-    key: lighting.key, setMonitorHover: lighting.setMonitorHover,
+    key: lighting.key, setMonitorHover: lighting.setMonitorHover, setObjectHover: lighting.setObjectHover,
     assetTextures: () => [...exterior.textures, ...lighting.environmentTextures],
   }
 }

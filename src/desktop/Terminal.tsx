@@ -46,7 +46,7 @@ export function Terminal({ entries, setEntries, controls }: {
   return (
     <section className="workbench workbench-terminal" aria-label={t("Workspace terminal", "工作区终端")}>
       <p className="terminal-banner">{site.name} Console Host [Version {site.version}]</p>
-      <p>{language === 'en' ? <>Workspace commands. Type <code>help</code> to get started.</> : <>工作区命令。输入 <code>help</code> 查看用法。</>}</p>
+      <p>{language === 'en' ? <>Workspace commands. Type <code>help</code> to get started.</> : <>工作区命令行，输入 <code>help</code> 查看可用命令。</>}</p>
       <div className="terminal-transcript" ref={transcript} role="log" aria-label={t("Command output", "命令输出")}>
         {entries.map(({ command, result, links }, index) => (
           <div key={index} className="terminal-entry"><div><span aria-hidden="true">› </span>{command}</div><p>{result}</p>{links?.map(([label, url]) => <p key={url}><a href={url} target={url.startsWith('https:') ? '_blank' : undefined} rel="noopener noreferrer">{label}</a></p>)}</div>

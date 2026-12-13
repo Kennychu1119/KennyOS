@@ -46,7 +46,7 @@ export function CommandPalette({ commands }: { commands: Command[] }) {
             <span>{command.label}</span> <small>{command.group}</small>
           </button>
         ))}
-        {!matching.length && <p role="status">{t("No matching commands.", "没有匹配的命令。")}</p>}
+        {!matching.length && <p role="status">{t("No matching commands.", "未找到匹配的命令。")}</p>}
       </div>
       <footer className="os-command-footer"><span>{t("↑ ↓ Navigate", "↑ ↓ 选择")}</span><span>{t("↵ Run", "↵ 执行")}</span></footer>
     </>

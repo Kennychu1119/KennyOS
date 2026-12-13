@@ -18,6 +18,26 @@ export const developmentCaptions = [
 
 export type ObjectId = keyof typeof studioObjects
 export type InspectionId = Exclude<ObjectId, 'monitor'>
+export const studioCueIds = ['prism', 'atlas', 'github', 'lamp', 'keyboard', 'artwork', 'gallery'] as const
+export type StudioCueId = typeof studioCueIds[number]
+
+const guideStorageKey = 'kennyos.studio.guide.v1'
+
+export function readGuideDismissed(): boolean {
+  try {
+    return localStorage.getItem(guideStorageKey) === 'dismissed'
+  } catch {
+    return false
+  }
+}
+
+export function persistGuideDismissed() {
+  try {
+    localStorage.setItem(guideStorageKey, 'dismissed')
+  } catch {
+    // Storage may be disabled in private browsing contexts.
+  }
+}
 export type Finish = 'hybrid' | 'titanium' | 'glass'
 export type Hover = { label: string; object?: ObjectId; node?: AtlasNode; x: number; y: number }
 

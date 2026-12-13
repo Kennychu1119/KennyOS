@@ -8,8 +8,14 @@ function visible(object: THREE.Object3D) {
   return true
 }
 
+const touchOffsets: ReadonlyArray<readonly [number, number]> = [
+  [1, 0], [-1, 0], [0, 1], [0, -1],
+  [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7],
+]
+
 export function createPicker(scene: THREE.Scene, roots: Record<ObjectId, THREE.Object3D[]>) {
   const ray = new THREE.Raycaster()
+  const sample = new THREE.Vector2()
   const objects = new Map<THREE.Object3D, ObjectId>()
   for (const [id, nodes] of Object.entries(roots)) {
     for (const node of nodes) objects.set(node, id as ObjectId)
@@ -33,6 +39,19 @@ export function createPicker(scene: THREE.Scene, roots: Record<ObjectId, THREE.O
     return null
   }
 
+  function pickTouch(pointer: THREE.Vector2, camera: THREE.Camera, radiusX: number, radiusY: number) {
+    const direct = pick(pointer, camera)
+    if (direct) return direct
+    for (const scale of [.55, 1]) {
+      for (const [ox, oy] of touchOffsets) {
+        sample.set(pointer.x + ox * radiusX * scale, pointer.y + oy * radiusY * scale)
+        const hit = pick(sample, camera)
+        if (hit) return hit
+      }
+    }
+    return null
+  }
+
   function closest(pointer: THREE.Vector2, camera: THREE.Camera) {
     return hits(pointer, camera).find(hit => {
       const mesh = hit.object as THREE.Mesh
@@ -41,5 +60,18 @@ export function createPicker(scene: THREE.Scene, roots: Record<ObjectId, THREE.O
     })
   }
 
-  return { pick, closest }
+  function closestTouch(pointer: THREE.Vector2, camera: THREE.Camera, radiusX: number, radiusY: number, match: (hit: THREE.Intersection) => boolean) {
+    const direct = closest(pointer, camera)
+    if (direct && match(direct)) return direct
+    for (const scale of [.55, 1]) {
+      for (const [ox, oy] of touchOffsets) {
+        sample.set(pointer.x + ox * radiusX * scale, pointer.y + oy * radiusY * scale)
+        const hit = closest(sample, camera)
+        if (hit && match(hit)) return hit
+      }
+    }
+    return direct
+  }
+
+  return { pick, pickTouch, closest, closestTouch }
 }

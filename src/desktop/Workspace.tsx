@@ -23,7 +23,7 @@ export function Workspace({ open, active, layout }: { open: (id: AppId) => void;
   }
 
   return <div className="workspace-shortcuts" data-layout={layout} role="group" aria-label={t("Desktop shortcuts", "桌面快捷方式")}>
-    <span className="workspace-label" aria-hidden="true">{t("Open an app", "打开应用")}</span>
+    <span className="workspace-label" aria-hidden="true">{t("Open an app", "快捷启动")}</span>
     {desktopShortcuts.map((id, index) => <button key={id} type="button" ref={node => { buttons.current[index] = node }}
       aria-label={t('Open ' + appName(id, language), '打开 ' + appName(id, language))}
       data-active={active === id} data-shortcut={id} tabIndex={tabStop === index ? 0 : -1}

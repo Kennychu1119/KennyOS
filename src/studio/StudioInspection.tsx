@@ -1,3 +1,4 @@
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { Ref } from 'react'
 import { site } from '../site'
 import { useLocale } from '../locale/context'
@@ -25,7 +26,7 @@ function ProductEntry({ product }: { product: 'pitwall' | 'atlas' }) {
   const { language, t } = useLocale()
   const url = productUrls[product]
   const label = objectName(product, language)
-  return <a className="studio-action" href={url} target="_blank" rel="noopener noreferrer">{t('Open ' + label, '打开 ' + label)} <span aria-hidden="true">↗</span></a>
+  return <a className="studio-action" href={url} target="_blank" rel="noopener noreferrer">{t('Open ' + label, '访问 ' + label)} <span aria-hidden="true">↗</span></a>
 
 }
 
@@ -34,6 +35,43 @@ export function StudioInspection({ state, lamp, windowOpen, controls, heading }:
 }) {
   const { language, t } = useLocale()
   const { id, node, branches } = state
+  const controlsRef = useRef(controls)
+  useLayoutEffect(() => {
+    controlsRef.current = controls
+  })
+  const hasControls = !!controls
+
+  useEffect(() => {
+    if (id !== 'keyboard' || !hasControls) return
+    function interactiveTarget(code: string) {
+      const active = document.activeElement
+      if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || active instanceof HTMLSelectElement) return true
+      if (active instanceof HTMLElement && active.isContentEditable) return true
+      if ((code === 'Space' || code === 'Enter' || code === 'NumpadEnter')
+        && (active instanceof HTMLButtonElement || active instanceof HTMLAnchorElement)) return true
+      return false
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey || interactiveTarget(event.code)) return
+      if (controlsRef.current?.keyInput(event.code, true)) event.preventDefault()
+    }
+    function onKeyUp(event: KeyboardEvent) {
+      if (interactiveTarget(event.code)) return
+      if (controlsRef.current?.keyInput(event.code, false)) event.preventDefault()
+    }
+    function onBlur() {
+      controlsRef.current?.releaseKeys()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
+      controlsRef.current?.releaseKeys()
+    }
+  }, [hasControls, id])
   const visibleNodes: AtlasNode[] = [
     'question', 'evidence', ...(branches.evidence ? ['notes'] as const : []),
     'connections', ...(branches.connections ? ['synthesis'] as const : []),
@@ -54,9 +92,9 @@ export function StudioInspection({ state, lamp, windowOpen, controls, heading }:
       {id === 'github' && (
         <>
           <p><strong>Kennychu1119</strong></p>
-          <p>{t('Open-source work, experiments and repositories.', '我的开源项目、实验和代码仓库。')}</p>
+          <p>{t('Open-source work, experiments and repositories.', '开源作品、技术实验与代码仓库。')}</p>
           <div className="inspection-row">
-            <a className="studio-action" href={site.links.github} target="_blank" rel="noopener noreferrer">{t('Open GitHub Profile', '打开 GitHub 主页')}</a>
+            <a className="studio-action" href={site.links.github} target="_blank" rel="noopener noreferrer">{t('Open GitHub Profile', '访问 GitHub 主页')}</a>
             <a className="studio-action" href={site.links.github + '?tab=repositories'} target="_blank" rel="noopener noreferrer">{t('Browse repositories', '浏览代码仓库')}</a>
           </div>
         </>
@@ -64,13 +102,13 @@ export function StudioInspection({ state, lamp, windowOpen, controls, heading }:
       {(id === 'prism' || id === 'pitwall') && (
         <>
           <p>{id === 'prism'
-            ? t("A faceted study in titanium and optical glass. Drag to rotate.", "钛金属与光学玻璃的切面实验。拖动即可旋转。")
-            : t("A Formula racing strategy simulator. Make tire, pace and pit-stop decisions. Drag the model to inspect it.", "方程式赛车策略模拟器。选择轮胎、控制节奏、决定何时进站。拖动即可旋转模型。")}</p>
+            ? t("A faceted study in titanium and optical glass. Drag to rotate.", "钛金属与光学玻璃的几何切面研究，拖动即可旋转查看。")
+            : t("A Formula racing strategy simulator. Make tire, pace and pit-stop decisions. Drag the model to inspect it.", "F1 赛事策略模拟器，围绕轮胎选择、配速控制与进站时机推演。拖动即可旋转模型。")}</p>
           <div className="inspection-row" role="group" aria-label={t("Model rotation", "模型旋转")}>
             <button type="button" aria-label={t("Rotate left", "向左旋转")} onClick={() => controls?.rotate(-1)}>↶</button>
             <button type="button" aria-label={t("Rotate right", "向右旋转")} onClick={() => controls?.rotate(1)}>↷</button>
             <button type="button" onClick={() => controls?.resetObject()}>{t("Reset", "重置")}</button>
-            {id === 'prism' && <button type="button" data-sound="custom" onClick={() => controls?.toggleExplosion()}>{state.exploded ? t("Reassemble", "重新组装") : t("Deconstruct", "拆解")}</button>}
+            {id === 'prism' && <button type="button" data-sound="custom" onClick={() => controls?.toggleExplosion()}>{state.exploded ? t("Reassemble", "合拢") : t("Deconstruct", "拆解")}</button>}
           </div>
           {id === 'prism'
             ? <div className="inspection-row materials-row" role="group" aria-label={t("C-PRISM material", "C-PRISM 材质")}>
@@ -81,7 +119,7 @@ export function StudioInspection({ state, lamp, windowOpen, controls, heading }:
       )}
       {id === 'atlas' && (
         <>
-          <p>{t("Explore how Atlas Research connects questions, evidence and ideas. This constellation is a local demo.", "看看 Atlas Research 如何把问题、证据和想法连在一起。这张星图是本地演示。")}</p>
+          <p>{t("Explore how Atlas Research connects questions, evidence and ideas. This constellation is a local demo.", "看看 Atlas Research 如何将问题、依据与线索串联成图，此处为本地交互示例。")}</p>
           <div className="inspection-row atlas-nodes" role="group" aria-label={t("Constellation nodes", "星图节点")}>
             {visibleNodes.map(item => (
               <button
@@ -99,27 +137,15 @@ export function StudioInspection({ state, lamp, windowOpen, controls, heading }:
       )}
       {id === 'lamp' && (
         <>
-          <p>{t("The task light follows the lighting preset. Your override lasts until you switch presets.", "台灯默认跟随光照预设。手动开关后，状态保持到下次切换预设。")}</p>
-          <button type="button" aria-pressed={lamp} data-sound="custom" onClick={() => controls?.toggleLamp()}>{lamp ? t("Lamp on", "台灯已开") : t("Lamp off", "台灯已关")}</button>
+          <p>{t("The task light follows the lighting preset. Your override lasts until you switch presets.", "台灯默认随日夜模式切换；手动开关后将保持当前状态，直到下次切换预设。")}</p>
+          <button type="button" aria-pressed={lamp} data-sound="custom" onClick={() => controls?.toggleLamp()}>{lamp ? t("Lamp on", "台灯：开") : t("Lamp off", "台灯：关")}</button>
         </>
       )}
       {id === 'keyboard' && (
-        <>
-          <p>{t("Tap a key in the scene, or focus the button and play with your keyboard.", "可以点按场景里的键帽，也可以聚焦下方按钮后按实体键盘。")}</p>
-          <button
-            type="button"
-            onBlur={() => controls?.releaseKeys()}
-            onKeyDown={event => {
-              if (!event.metaKey && !event.ctrlKey && !event.altKey && controls?.keyInput(event.code, true)) event.preventDefault()
-            }}
-            onKeyUp={event => {
-              if (controls?.keyInput(event.code, false)) event.preventDefault()
-            }}
-          >{t("Focus to play keys", "用键盘试一试")}</button>
-        </>
+        <p>{t("Type on your keyboard or tap any key in the scene.", "直接敲击实体键盘，或点击画面中的键帽即可实时联动。")}</p>
       )}
-      {id === 'window' && <><p>{t("Look out across the city. Your current lighting preset stays active.", "欣赏窗外的城市。当前光照预设会保留。")}</p>
-        <button type="button" data-sound="custom" onClick={() => controls?.toggleWindow()}>{windowOpen ? t('Close window', '关窗') : t('Open window', '开窗')}</button>
+      {id === 'window' && <><p>{t("Look out across the city. Your current lighting preset stays active.", "眺望窗外城市天际线，当前光影模式保持不变。")}</p>
+        <button type="button" data-sound="custom" onClick={() => controls?.toggleWindow()}>{windowOpen ? t('Close window', '关上窗户') : t('Open window', '打开窗户')}</button>
       </>}
     </section>
   )

@@ -9,7 +9,7 @@ export function SoundToggle() {
   const { t } = useLocale()
   const consent = useSyncExternalStore(audio.subscribe, () => audio.snapshot().enabled)
   const muted = useSyncExternalStore(audio.subscribe, () => audio.snapshot().musicMuted)
-  const label = !consent ? t('Enable sound', '启用声音') : muted ? t('Unmute music', '恢复背景音乐') : t('Mute music', '静音背景音乐')
+  const label = !consent ? t('Enable sound', '开启声音') : muted ? t('Unmute music', '取消静音') : t('Mute music', '静音')
   return <button type="button" className="sound-toggle" onClick={audio.toggleSound} aria-label={label} title={label}>
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
       <path d="M4 9h3l5-4v14l-5-4H4z" />
@@ -30,7 +30,7 @@ export function SoundtrackPanel() {
   const state = useSyncExternalStore(audio.subscribe, audio.snapshot)
   const paused = !state.requested
   return <fieldset className="soundtrack">
-    <legend>{t('Soundtrack', '背景音乐')}</legend>
+    <legend>{t('Soundtrack', '背景配乐')}</legend>
     <div className="soundtrack-info" lang="en">
       <strong>{soundtrack.title}</strong>
       <span>{soundtrack.artist}</span>
@@ -43,8 +43,8 @@ export function SoundtrackPanel() {
       </button>
     </div>
     {(state.status === 'unavailable' || state.status === 'loading') && <p role="status">{state.status === 'unavailable'
-      ? t('Soundtrack file unavailable.', '背景音乐文件不可用。')
-      : t('Loading soundtrack…', '正在加载背景音乐…')}</p>}
+      ? t('Soundtrack file unavailable.', '配乐文件暂不可用。')
+      : t('Loading soundtrack…', '正在加载配乐…')}</p>}
     <label className="soundtrack-range">
       <span>{t('Playback progress', '播放进度')}</span>
       <input type="range" min={0} max={state.duration || 1} step={.1} disabled={!state.duration} value={state.position} onChange={event => audio.seek(event.target.valueAsNumber)} />

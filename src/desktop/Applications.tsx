@@ -33,7 +33,7 @@ export function ApplicationBody({ id, controls, open, terminalEntries, setTermin
   if (item.kind === 'settings') return (
     <article className="os-settings">
       <PreferencesPanel {...controls} />
-      <button className="os-secondary os-replay" type="button" onClick={replayStartup}>{t("Replay Startup", "重播启动过程")}</button>
+      <button className="os-secondary os-replay" type="button" onClick={replayStartup}>{t("Replay Startup", "重播启动动画")}</button>
     </article>
   )
   if (item.kind === 'about') return (
@@ -53,13 +53,13 @@ export function ApplicationBody({ id, controls, open, terminalEntries, setTermin
   return (
     <article className="os-preview">
       <span className="os-preview-icon"><Icon name={id} /></span>
-      <p className="os-kicker">{t(item.category, id === 'contact' ? '联系' : '代码与项目')}</p>
+      <p className="os-kicker">{t(item.category, id === 'contact' ? '联系方式' : '代码与仓库')}</p>
       <h3>{appName(id, language)}</h3>
-      <p>{t(item.description, id === 'contact' ? '想聊聊我的项目？欢迎给我发邮件。' : '在 GitHub 上查看我的公开项目。')}</p>
+      <p>{t(item.description, id === 'contact' ? '对我的项目感兴趣？欢迎来信交流。' : '在 GitHub 上查看我的开源项目与代码仓库。')}</p>
       <div className="workbench-actions">
-        {href ? <a className="os-secondary" href={href} target={href.startsWith('https:') ? '_blank' : undefined} rel="noopener noreferrer">{id === 'contact' ? t('Email ', '发邮件给 ') + site.links.contact.slice(7) : t('Open ', '打开 ') + item.name + ' ↗'}</a>
+        {href ? <a className="os-secondary" href={href} target={href.startsWith('https:') ? '_blank' : undefined} rel="noopener noreferrer">{id === 'contact' ? t('Email ', '发送邮件至 ') + site.links.contact.slice(7) : t('Open ', '访问 ') + item.name + ' ↗'}</a>
           : null}
-        <button type="button" className="os-secondary" onClick={() => open('files')}>{t("Browse workspace files", "浏览工作区文件")}</button>
+        <button type="button" className="os-secondary" onClick={() => open('files')}>{t("Browse workspace files", "浏览工程档案")}</button>
       </div>
     </article>
   )

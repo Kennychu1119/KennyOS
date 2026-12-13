@@ -3,15 +3,24 @@ import { createAirTraffic } from './airTraffic'
 import { canvasTexture, seededRandom } from './modeling'
 import type { Modeling } from './modeling'
 
-const daylight = { top: '#789ab9', mid: '#a6b9ce', horizon: '#e9d7cf', haze: '#ffe7cf93', bounce: '#dbe6ff72', cloud: '#f8f3ed4f' }
-const evening = { top: '#080f2c', mid: '#222042', horizon: '#63335d', haze: '#f05b9a87', bounce: '#446bfb9e', cloud: '#ac8bd231' }
+const daylight = {
+  top: '#89b0d4', upper: '#a7c6e1', mid: '#d8c3cf', glow: '#eba589', horizon: '#efc9ae', low: '#839ab8',
+  haze: '#f2b3915e', bounce: '#8eb5dc44', cloud: '#fff0e236',
+} as const
+const evening = {
+  top: '#080f2c', upper: '#131836', mid: '#222042', glow: '#63335d', horizon: '#4f2b50', low: '#1b1d36',
+  haze: '#f05b9a87', bounce: '#446bfb9e', cloud: '#ac8bd231',
+} as const
 
-function skyMap(palette: typeof daylight) {
+function skyMap(palette: typeof daylight | typeof evening, isDay: boolean) {
   return canvasTexture(512, 256, ctx => {
-    const sky = ctx.createLinearGradient(0, 57, 0, 179)
+    const sky = ctx.createLinearGradient(0, 62, 0, 178)
     sky.addColorStop(0, palette.top)
-    sky.addColorStop(.57, palette.mid)
-    sky.addColorStop(1, palette.horizon)
+    sky.addColorStop(.36, palette.upper)
+    sky.addColorStop(.54, palette.mid)
+    sky.addColorStop(.68, palette.glow)
+    sky.addColorStop(.79, palette.horizon)
+    sky.addColorStop(1, palette.low)
     ctx.fillStyle = sky
     ctx.fillRect(0, 0, 512, 256)
 
@@ -27,20 +36,35 @@ function skyMap(palette: typeof daylight) {
       ctx.restore()
     }
 
-    veil(181, 142, 177, 49, palette.haze)
-    veil(338, 132, 138, 51, palette.bounce)
+    veil(175, 139, 195, 32, palette.haze)
+    veil(355, 114, 154, 42, palette.bounce)
     const random = seededRandom(1123)
-    for (let i = 0; i < 19; i++) veil(random() * 512, 82 + random() * 83, 53 + random() * 80, 2 + random() * 9, palette.cloud)
+    for (let i = 0; i < 16; i++) veil(random() * 512, 76 + random() * 68, 48 + random() * 78, 2 + random() * 6, palette.cloud)
+
+    if (isDay) {
+      // Cool-blue atmospheric mountain ridge behind the warm peach-cream horizon glow.
+      ctx.fillStyle = '#7b95b5c4'
+      ctx.beginPath()
+      ctx.moveTo(0, 152)
+      for (let x = 0; x <= 512; x += 16) {
+        const ridge = 143.5 - Math.sin(x * .022) * 2.2 - Math.cos(x * .053 + .8) * 1.4 - (x > 290 && x < 410 ? 1.8 : 0)
+        ctx.lineTo(x, ridge)
+      }
+      ctx.lineTo(512, 156)
+      ctx.lineTo(0, 156)
+      ctx.closePath()
+      ctx.fill()
+    }
   })
 }
 
 const bands = [
   { depth: -31, width: 83, height: 25, centerY: .05, seed: 21, count: 50, roof: 167, spread: 87, detail: .50,
-    day: ['#9caabc', '#c5bbca'], night: ['#373b67', '#744c7c'] },
+    day: [['#728cae', '#91a8c5'], ['#7a8fa9', '#97aac2'], ['#6e85a3', '#8ca2bd']], night: ['#373b67', '#744c7c'] },
   { depth: -19, width: 60, height: 18, centerY: -.18, seed: 63, count: 41, roof: 180, spread: 94, detail: .74,
-    day: ['#738aa0', '#a5adbf'], night: ['#252952', '#594566'] },
+    day: [['#496077', '#677c92'], ['#545e69', '#6e7680'], ['#645e5e', '#7c7371'], ['#44586c', '#5f7387']], night: ['#252952', '#594566'] },
   { depth: -10, width: 42, height: 12, centerY: -.78, seed: 92, count: 31, roof: 188, spread: 92, detail: .94,
-    day: ['#4c657d', '#7d8d9f'], night: ['#121a35', '#2c3551'] },
+    day: [['#263748', '#3c4e61'], ['#343d46', '#4a535c'], ['#474140', '#5e5451'], ['#3a4a59', '#526373']], night: ['#121a35', '#2c3551'] },
 ] as const
 
 const facadeWidth = 1024
@@ -72,11 +96,11 @@ function drawCrown(ctx: CanvasRenderingContext2D, type: Crown, x: number, y: num
 function skylineMap(band: typeof bands[number], night: boolean) {
   return canvasTexture(facadeWidth, facadeHeight, ctx => {
     const random = seededRandom(band.seed)
-    const facade = night ? band.night : band.day
     const pitch = facadeWidth / band.count
-    const blocks: { x: number; width: number; roof: number }[] = []
+    const blocks: { x: number; width: number; roof: number; facade: readonly [string, string] }[] = []
 
     for (let i = 0; i < band.count; i++) {
+      const facade = night ? band.night : band.day[(i * 5 + band.seed) % band.day.length]
       const x = Math.round(i * pitch + pitch * (.08 + random() * .17))
       const landmark = i % 8 === 2 || i % 13 === 7
       const width = Math.max(9, Math.round(pitch * ((landmark ? .77 : .46) + random() * .43)))
@@ -88,7 +112,7 @@ function skylineMap(band: typeof bands[number], night: boolean) {
       const towerColor = accents[Math.floor(random() * accents.length)]
       const height = facadeHeight - roof
       const streetLevel = roof + setback
-      blocks.push({ x, width, roof: streetLevel })
+      blocks.push({ x, width, roof: streetLevel, facade })
 
       const stone = ctx.createLinearGradient(x, roof, x + 34, facadeHeight)
       stone.addColorStop(0, facade[0])
@@ -98,20 +122,43 @@ function skylineMap(band: typeof bands[number], night: boolean) {
       ctx.fillRect(x, streetLevel, width, height)
       ctx.fillRect(x + side, roof, core, setback + 1)
       if (landmark) drawCrown(ctx, crown, x + side, roof, core)
-      ctx.fillStyle = night ? '#98b5ec39' : '#dae5ed73'
-      ctx.fillRect(x, streetLevel, 1.2, height)
+      ctx.fillStyle = night ? '#98b5ec39' : (band.detail > .8 ? '#ebb59573' : band.detail > .65 ? '#e4b29652' : '#d8b7aa33')
+      ctx.fillRect(x, streetLevel, 1.4, height)
       ctx.fillRect(x + side, roof, core, 1.4)
-      ctx.fillStyle = night ? '#0e132966' : '#344e6480'
+      ctx.fillStyle = night ? '#0e132966' : (band.detail > .8 ? '#131d2bb3' : '#1b283882')
       ctx.fillRect(x + width - side + 1, streetLevel + 1, side - 1, height)
+
+      if (!night && band.detail > .7 && landmark && i % 3 === 1) {
+        // Subtle geometric structural diagrid motif inspired by modern CBD landmarks.
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(x + 1, streetLevel + 2, width - side - 1, Math.min(height * .65, 190))
+        ctx.clip()
+        ctx.strokeStyle = '#7e93a866'
+        ctx.lineWidth = .9
+        for (let gy = streetLevel; gy < streetLevel + 190; gy += 16) {
+          ctx.beginPath()
+          ctx.moveTo(x, gy)
+          ctx.lineTo(x + width, gy + 18)
+          ctx.moveTo(x + width, gy)
+          ctx.lineTo(x, gy + 18)
+          ctx.stroke()
+        }
+        ctx.restore()
+      }
 
       const columnGap = width > 22 ? 4 : 3
       const floorGap = band.detail > .7 ? 6 : 8
       for (let y = streetLevel + 7; y < Math.min(facadeHeight - 2, roof + 214); y += floorGap) {
+        if (!night && band.detail > .7) {
+          ctx.fillStyle = '#131c2745'
+          ctx.fillRect(x + 1, y - 1, width - 2, .9)
+        }
         for (let column = 3; column < width - side; column += columnGap) {
           const lit = random()
           if (lit < .40) continue
-          ctx.globalAlpha = (night ? (lit > .91 ? .93 : .48) : .21) * band.detail
-          ctx.fillStyle = night ? (lit > .81 ? '#ffce9d' : '#9daeee') : (lit > .82 ? '#f9e6d9' : '#3e566f')
+          ctx.globalAlpha = (night ? (lit > .91 ? .93 : .48) : (lit > .86 ? .36 : .20)) * band.detail
+          ctx.fillStyle = night ? (lit > .81 ? '#ffce9d' : '#9daeee') : (lit > .78 ? '#efbca0' : '#8cb0d1')
           ctx.fillRect(x + column, y, columnGap - 1.35, 1.8)
         }
       }
@@ -159,10 +206,19 @@ function skylineMap(band: typeof bands[number], night: boolean) {
       const gap = right.x - x + 2
       if (gap < 4) continue
       const y = Math.max(left.roof, right.roof) + 21 + i % 3 * 4
-      ctx.fillStyle = facade[0]
+      ctx.fillStyle = left.facade[0]
       ctx.fillRect(x, y, gap, 6)
-      ctx.fillStyle = night ? (i % 2 === 0 ? '#8fd3ee' : '#da8fbe') : facade[1]
+      ctx.fillStyle = night ? (i % 2 === 0 ? '#8fd3ee' : '#da8fbe') : left.facade[1]
       ctx.fillRect(x, y + 1, gap, night ? 1.65 : 1)
+    }
+
+    if (!night) {
+      // Cool-blue atmospheric haze in distant layers contrasting with warmer foreground towers.
+      const mist = ctx.createLinearGradient(0, 210, 0, facadeHeight)
+      mist.addColorStop(0, '#8ba6c600')
+      mist.addColorStop(1, band.detail < .6 ? '#8ea9ca6e' : band.detail < .8 ? '#829ec042' : '#738dad1c')
+      ctx.fillStyle = mist
+      ctx.fillRect(0, 210, facadeWidth, facadeHeight - 210)
     }
   })
 }
@@ -187,8 +243,8 @@ export function createExterior(scene: THREE.Scene, model: Modeling) {
   planes.name = 'Panorama / layered future city'
   scene.add(planes)
   const night = { value: 0 }
-  const daySky = skyMap(daylight)
-  const nightSky = skyMap(evening)
+  const daySky = skyMap(daylight, true)
+  const nightSky = skyMap(evening, false)
   const textures: THREE.Texture[] = [daySky, nightSky]
   model.mesh(planes, new THREE.PlaneGeometry(104, 42), pairedSurface(daySky, nightSky, night), -9, 4.2, -37, false)
 

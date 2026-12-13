@@ -33,7 +33,7 @@ const commands = {
   help: noArgs('help', () => ({ text: commandHelp() })),
   clear: noArgs('clear', () => ({ text: '', clear: true })),
   apps: noArgs('apps', (_arg, _controls, language) => ({ text: appIds.map(id => appName(id, language)).join(' · ') })),
-  projects: noArgs('projects', (_arg, _controls, language) => ({ text: translate(language, 'PITWALL · race strategy. Atlas Research · research mapping.', 'PITWALL · 比赛策略。Atlas Research · 研究图谱。') })),
+  projects: noArgs('projects', (_arg, _controls, language) => ({ text: translate(language, 'PITWALL · race strategy. Atlas Research · research mapping.', 'PITWALL · 赛事策略。Atlas Research · 研究图谱。') })),
   ls: {
     usage: 'ls [projects]',
     run: (arg, _controls, language) => arg && arg !== 'projects' ? wrongArgs('ls [projects]', language) : ({
@@ -52,7 +52,7 @@ const commands = {
     run: (arg, { open }, language) => {
       const id = appIds.find(id => id === arg || apps[id].name.toLowerCase() === arg || appName(id, 'zh-CN').toLowerCase() === arg)
       return id ? { text: translate(language, 'Opening ' + apps[id].name + '.', '正在打开 ' + appName(id, language) + '。'), act: () => open(id) }
-        : { text: translate(language, 'App not found. Run apps to see the available names.', '找不到应用。输入 apps 查看可用名称。') }
+        : { text: translate(language, 'App not found. Run apps to see the available names.', '未找到该应用，输入 apps 查看可用列表。') }
     },
   },
   theme: {
@@ -63,10 +63,10 @@ const commands = {
       return wrongArgs('theme <light|dark|day|night>', language)
     },
   },
-  studio: noArgs('studio', (_arg, { leave }, language) => leave ? { text: translate(language, 'Returning to studio.', '正在返回工作室。'), act: leave } : { text: translate(language, 'Studio is unavailable in this desktop mode.', '当前桌面模式无法进入工作室。') }),
+  studio: noArgs('studio', (_arg, { leave }, language) => leave ? { text: translate(language, 'Returning to studio.', '正在返回工作室。'), act: leave } : { text: translate(language, 'Studio is unavailable in this desktop mode.', '当前直达模式下无法返回工作室。') }),
   reboot: noArgs('reboot', (_arg, controls, language) => ({ text: translate(language, 'Restarting the KennyOS session.', '正在重启 KennyOS 会话。'), act: () => controls.systemAction('restart') })),
-  sleep: noArgs('sleep', (_arg, controls, language) => ({ text: translate(language, 'Putting the virtual display to sleep.', '正在休眠虚拟显示器。'), act: () => controls.systemAction('sleep') })),
-  shutdown: noArgs('shutdown', (_arg, controls, language) => ({ text: translate(language, 'Waiting for shutdown confirmation.', '正在等待确认关机。'), act: () => controls.systemAction('shutdown') })),
+  sleep: noArgs('sleep', (_arg, controls, language) => ({ text: translate(language, 'Putting the virtual display to sleep.', '正在让虚拟显示器休眠。'), act: () => controls.systemAction('sleep') })),
+  shutdown: noArgs('shutdown', (_arg, controls, language) => ({ text: translate(language, 'Waiting for shutdown confirmation.', '等待关机确认。'), act: () => controls.systemAction('shutdown') })),
 } satisfies Record<string, Command>
 
 function commandHelp(): string {
@@ -75,6 +75,6 @@ function commandHelp(): string {
 
 export function runCommand(input: string, controls: TerminalControls, language: Language = 'en'): Reply {
   const [name, ...args] = input.trim().toLowerCase().split(/\s+/)
-  if (!Object.hasOwn(commands, name)) return { text: translate(language, 'Unknown command. Run help to list commands.', '未知命令。输入 help 查看可用命令。') }
+  if (!Object.hasOwn(commands, name)) return { text: translate(language, 'Unknown command. Run help to list commands.', '未知命令，输入 help 查看支持的操作。') }
   return commands[name as keyof typeof commands].run(args.join(' '), controls, language)
 }

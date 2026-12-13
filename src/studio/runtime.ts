@@ -7,8 +7,8 @@ import { createAmbient } from './ambient'
 import { alignDesktop, explorePose, inspectionPose, monitorPose, studioPose } from './camera'
 import type { CameraState, Pose } from './camera'
 import { createExperiences } from './experiences'
-import { atlasNodes, studioObjects } from './interactionTypes'
-import type { AtlasNode, Finish, Hover, Inspection, InspectionId, ObjectId } from './interactionTypes'
+import { atlasNodes, studioCueIds, studioObjects } from './interactionTypes'
+import type { AtlasNode, Finish, Hover, Inspection, InspectionId, ObjectId, StudioCueId } from './interactionTypes'
 import { createKeys } from './keys'
 import type { StudioLighting } from './lighting'
 import { createPicker } from './picking'
@@ -29,16 +29,39 @@ type StudioEvents = {
   onLamp: (on: boolean) => void
   onFailure: () => void
   onBoot: ReportBoot
+  onActivity?: () => void
+}
+
+const hoverPositions: Partial<Record<ObjectId, readonly [number, number, number]>> = {
+  pitwall: [3.41, 1.92, -1.55],
+  prism: [2.52, 1.56, 1.05],
+  atlas: [-1.95, 1.48, -1.18],
+  lamp: [-.45, 1.88, .55],
+  keyboard: [1.12, 1.55, .92],
+  artwork: [2.63, 2.89, -1.72],
+  gallery: [-5.25, 2.62, -1.31],
+  github: [-4.25, 1.28, -1.15],
+}
+
+const cueAnchors: Record<StudioCueId, THREE.Vector3> = {
+  prism: new THREE.Vector3(2.64, 1.76, .55),
+  atlas: new THREE.Vector3(-2.18, 1.62, -1.69),
+  github: new THREE.Vector3(-4.65, 1.48, -1.64),
+  lamp: new THREE.Vector3(-.40, 2.04, .05),
+  keyboard: new THREE.Vector3(1.12, 1.22, .68),
+  artwork: new THREE.Vector3(2.63, 2.38, -2.28),
+  gallery: new THREE.Vector3(-5.79, 2.05, -1.31),
 }
 
 export function mountStudio(
   host: HTMLElement,
   desktop: HTMLElement,
-  { onState, onHover, onInspection, onExplore, onLamp, onFailure, onBoot, onFlyby, onInteraction }: StudioEvents,
+  { onState, onHover, onInspection, onExplore, onLamp, onFailure, onBoot, onFlyby, onInteraction, onActivity }: StudioEvents,
   initialLighting: StudioLighting,
   initialLamp?: boolean,
   initialAppearance?: ScreenAppearance,
   compact = false,
+  cuesHost?: HTMLElement | null,
 ) {
   const renderer = (() => {
     try { return new THREE.WebGLRenderer({ antialias: !compact, powerPreference: compact ? 'low-power' : 'high-performance' }) } catch (error) {
@@ -58,7 +81,7 @@ export function mountStudio(
   onBoot('model', 'Optional C-PRISM GLB queued.')
   onBoot('materials', 'Optional material maps queued.')
   onBoot('environment', 'Built-in studio lighting is active.')
-  const { scene, screen, glazing, powerLight, key, setLighting, setMonitorHover, loadAssets, cancelAssets, assetTextures } = studio
+  const { scene, screen, glazing, powerLight, key, setLighting, setMonitorHover, setObjectHover, loadAssets, cancelAssets, assetTextures } = studio
   const canvas = renderer.domElement
   canvas.setAttribute('aria-hidden', 'true')
   host.append(canvas)
@@ -113,18 +136,68 @@ export function mountStudio(
   let width = 1
   let height = 1
   let suppressClick = false
-  let gesture: { id: number; originX: number; originY: number; x: number; y: number; time: number; dragged: boolean; key?: string } | null = null
+  let lastPointerType = ''
+  let gesture: { id: number; pointerType: string; originX: number; originY: number; x: number; y: number; time: number; dragged: boolean; key?: string } | null = null
+  const cueProjection = new THREE.Vector3()
+  const cueCache = new Map<StudioCueId, string>()
+  const cueNodes = new Map<StudioCueId, HTMLElement>()
+  if (cuesHost) {
+    for (const id of studioCueIds) {
+      const node = cuesHost.querySelector<HTMLElement>(`[data-cue="${id}"]`)
+      if (node) cueNodes.set(id, node)
+    }
+  }
 
   function canTurn() {
     return state === 'inspection' && (inspected === 'prism' || inspected === 'pitwall')
   }
 
+  function updateCues() {
+    if (!cueNodes.size) return
+    const show = state === 'studio' && arrivalStarted
+    const isNarrow = compact || width <= 700
+    const topSafe = isNarrow ? 106 : 74
+    const bottomSafe = height - (isNarrow ? 156 : 108)
+    const sideSafe = 22
+    for (const [id, node] of cueNodes) {
+      if (!show) {
+        if (cueCache.get(id) !== 'hidden') {
+          cueCache.set(id, 'hidden')
+          node.dataset.visible = 'false'
+        }
+        continue
+      }
+      cueProjection.copy(cueAnchors[id]).project(camera)
+      const x = (cueProjection.x + 1) * width / 2
+      const y = (1 - cueProjection.y) * height / 2
+      const visible = cueProjection.z >= -1 && cueProjection.z <= 1
+        && x >= sideSafe && x <= width - sideSafe
+        && y >= topSafe && y <= bottomSafe
+      if (!visible) {
+        if (cueCache.get(id) !== 'hidden') {
+          cueCache.set(id, 'hidden')
+          node.dataset.visible = 'false'
+        }
+        continue
+      }
+      const key = `${Math.round(x * 2)},${Math.round(y * 2)}`
+      if (cueCache.get(id) !== key) {
+        cueCache.set(id, key)
+        node.dataset.visible = 'true'
+        node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+      }
+    }
+  }
+
   function cursor() {
-    canvas.style.cursor = gesture?.dragged ? 'grabbing' : hover ? 'pointer' : exploring || canTurn() ? 'grab' : ''
+    canvas.style.cursor = gesture?.dragged ? 'grabbing' : hover ? 'pointer' : exploring || canTurn() || state === 'studio' ? 'grab' : ''
   }
 
   function setHover(value: Hover | null) {
-    if (value?.object !== hover?.object) setMonitorHover(value?.object === 'monitor')
+    if (value?.object !== hover?.object) {
+      setMonitorHover(value?.object === 'monitor')
+      setObjectHover(value?.object ? (hoverPositions[value.object] ?? null) : null, motion.matches)
+    }
     if (value?.label !== hover?.label || value?.x !== hover?.x || value?.y !== hover?.y) onHover(value)
     hover = value
     cursor()
@@ -132,7 +205,7 @@ export function mountStudio(
 
   function updateCamera() {
     camera.position.copy(position)
-    if (state === 'studio' && !exploring) {
+    if (state === 'studio' && !exploring && orbitGoal.lengthSq() === 0) {
       camera.position.x += drift.x * .17
       camera.position.y += drift.y * .10
     }
@@ -172,13 +245,15 @@ export function mountStudio(
     const reduced = motion.matches
     const allowAmbient = displayLit && !reduced && !compact && !lowQuality && !slowScreen.matches && width >= 850
     const movingAir = allowAmbient && (state === 'studio' || (state === 'inspection' && (inspected === 'atlas' || inspected === 'prism')))
-    const exteriorMotion = allowAmbient && !exteriorReduced && (state === 'studio' || (state === 'inspection' && inspected === 'window'))
+    const exteriorMotion = displayLit && !reduced && !exteriorReduced && !slowScreen.matches
+      && import.meta.env.VITE_STUDIO_QUALITY !== 'low'
+      && (state === 'studio' || (state === 'inspection' && inspected === 'window'))
     if (movingAir) ambientTime += elapsed
     ambient.update(movingAir && state === 'studio', ambientTime)
     screen.material.color.setScalar(!displayLit ? .007 : movingAir && state === 'studio' ? .985 + .015 * Math.cos(ambientTime * 1.5) : 1)
 
     if (state === 'studio') {
-      const desired = pointerOver && !reduced && !exploring ? pointer : neutral
+      const desired = pointerOver && !reduced && !exploring && orbitGoal.lengthSq() === 0 ? pointer : neutral
       drift.lerp(desired, reduced ? 1 : .17)
       if (drift.distanceToSquared(desired) > .00002) {
         needsPick = true
@@ -195,7 +270,7 @@ export function mountStudio(
 
     const lighting = studio.animateLighting(delta, reduced)
     const emitters = studio.moveExteriorTraffic(elapsed, exteriorMotion)
-    const glassGoal = windowOpen ? 0 : .07
+    const glassGoal = windowOpen ? 0 : (state === 'studio' && hover?.object === 'window' ? .14 : .07)
     glazing.material.opacity = reduced || Math.abs(glassGoal - glazing.material.opacity) < .002
       ? glassGoal : THREE.MathUtils.damp(glazing.material.opacity, glassGoal, 14, delta)
     if (glazing.material.opacity !== glassGoal) invalidate()
@@ -216,12 +291,14 @@ export function mountStudio(
       needsPick = false
     }
     studio.setBeaconFocus(hover?.object === 'github' || inspected === 'github')
+    updateCues()
     renderer.render(scene, camera)
     if ((movingAir || exteriorMotion) && !ambientTimer && !frame) {
+      const interval = exteriorMotion ? (compact || width < 850 ? 42 : 26) : 76
       ambientTimer = window.setTimeout(() => {
         ambientTimer = 0
         invalidate()
-      }, exteriorMotion ? 26 : 76)
+      }, interval)
     }
 
     if (!assetsStarted && !assetTimer) {
@@ -340,7 +417,7 @@ export function mountStudio(
   }
 
   function back() {
-    if (state === 'studio' && exploring) return setExplore(false)
+    if (state === 'studio' && (exploring || orbitGoal.lengthSq() > 0)) return setExplore(false)
     if (state === 'to-inspection' || state === 'inspection') {
       keys.release('typing')
       experiences.leave()
@@ -382,6 +459,7 @@ export function mountStudio(
   }
 
   function toggleLamp() {
+    onActivity?.()
     onInteraction('lamp')
     onLamp(studio.toggleLamp())
     needsPick = true
@@ -389,14 +467,22 @@ export function mountStudio(
   }
 
   function toggleExplore() {
-    if (state === 'studio') setExplore(!exploring)
+    if (state === 'studio') {
+      onActivity?.()
+      setExplore(!exploring)
+    }
   }
 
-  function moveExplore(yaw: number, pitch: number) {
-    if (!exploring || state !== 'studio') return
-    orbitGoal.x = THREE.MathUtils.clamp(orbitGoal.x + yaw, -.13, .13)
+  function moveExplore(yaw: number, pitch: number, fromDrag = false) {
+    if ((!exploring && !fromDrag) || state !== 'studio') return
+    const portraitExplore = (compact || width <= 700) && width < height
+    orbitGoal.x = THREE.MathUtils.clamp(orbitGoal.x + yaw, portraitExplore ? -.26 : -.13, portraitExplore ? .20 : .13)
     orbitGoal.y = THREE.MathUtils.clamp(orbitGoal.y + pitch, -.38, .38)
     invalidate()
+  }
+
+  function touchRadius() {
+    return { x: (2 * 18) / Math.max(1, width), y: (2 * 18) / Math.max(1, height) }
   }
 
   function resize() {
@@ -429,17 +515,23 @@ export function mountStudio(
   function press(event: PointerEvent) {
     if (!event.isPrimary || event.button !== 0) return
     suppressClick = false
-    if (!exploring && !canTurn() && !(state === 'inspection' && inspected === 'keyboard')) return
-    if (state !== 'studio' && state !== 'inspection') return
+    lastPointerType = event.pointerType
+    if (state !== 'studio' && !canTurn() && !(state === 'inspection' && inspected === 'keyboard')) return
     window.clearTimeout(keyTimer)
     keys.release('pointer')
     readPointer(event)
-    const code = inspected === 'keyboard' ? keys.codeAt(picker.closest(pointer, camera)) : undefined
+    const radius = touchRadius()
+    const keyboardHit = inspected === 'keyboard'
+      ? (event.pointerType === 'touch'
+        ? picker.closestTouch(pointer, camera, radius.x, radius.y, hit => !!keys.codeAt(hit))
+        : picker.closest(pointer, camera))
+      : undefined
+    const code = inspected === 'keyboard' ? keys.codeAt(keyboardHit) : undefined
     if (code) {
       if (!keys.isHeld(code)) onInteraction('key', code)
       keys.press(code, 'pointer', true)
     }
-    gesture = { id: event.pointerId, originX: event.clientX, originY: event.clientY, x: event.clientX, y: event.clientY, time: event.timeStamp, dragged: false, key: code }
+    gesture = { id: event.pointerId, pointerType: event.pointerType, originX: event.clientX, originY: event.clientY, x: event.clientX, y: event.clientY, time: event.timeStamp, dragged: false, key: code }
     canvas.setPointerCapture(event.pointerId)
     invalidate()
   }
@@ -449,12 +541,16 @@ export function mountStudio(
     readPointer(event)
     pointerOver = event.pointerType !== 'touch'
     needsPick = true
-    if (gesture?.id === event.pointerId && !gesture.key && (exploring || canTurn())) {
+    if (gesture?.id === event.pointerId && !gesture.key && (state === 'studio' || canTurn())) {
       const dx = event.clientX - gesture.x
       const dy = event.clientY - gesture.y
-      if (!gesture.dragged && Math.hypot(event.clientX - gesture.originX, event.clientY - gesture.originY) > 5) gesture.dragged = true
+      const threshold = gesture.pointerType === 'touch' ? 8 : 5
+      if (!gesture.dragged && Math.hypot(event.clientX - gesture.originX, event.clientY - gesture.originY) > threshold) {
+        gesture.dragged = true
+        if (state === 'studio') onActivity?.()
+      }
       if (gesture.dragged) {
-        if (exploring) moveExplore(-dx * .0023, dy * .0040)
+        if (state === 'studio') moveExplore(-dx * (compact || width <= 700 ? .0026 : .0023), dy * .0040, true)
         else experiences.drag(dx, (event.timeStamp - gesture.time) / 1000)
       }
       gesture.x = event.clientX
@@ -488,19 +584,27 @@ export function mountStudio(
   }
 
   function click(event: MouseEvent) {
+    const pointerType = lastPointerType
+    lastPointerType = ''
     if (suppressClick) {
       suppressClick = false
       return
     }
     readPointer(event)
     scene.updateMatrixWorld(true)
+    const radius = touchRadius()
     if (state === 'studio') {
-      const id = picker.pick(pointer, camera)
+      const id = pointerType === 'touch'
+        ? picker.pickTouch(pointer, camera, radius.x, radius.y)
+        : picker.pick(pointer, camera)
       if (!id) return
       if (id === 'lamp') toggleLamp()
       else { onInteraction('mouse'); activate(id) }
     } else if (state === 'inspection' && inspected === 'atlas') {
-      const id = picker.closest(pointer, camera)?.object.userData.atlasNode as AtlasNode | undefined
+      const hit = pointerType === 'touch'
+        ? picker.closestTouch(pointer, camera, radius.x, radius.y, item => !!item.object.userData.atlasNode)
+        : picker.closest(pointer, camera)
+      const id = hit?.object.userData.atlasNode as AtlasNode | undefined
       if (id) {
         onInteraction('mouse')
         selectAtlas(id)

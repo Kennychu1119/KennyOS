@@ -33,10 +33,10 @@ export function Intelligence() {
   const follow = useRef(true)
   const isAvailable = service === 'configured'
 
-  const privacy = t('Messages you send are processed by DeepSeek. Avoid sharing sensitive information. Chat history is stored in this browser.', '发送的消息由 DeepSeek 处理，请勿提交敏感信息。对话历史保存在此浏览器中。')
-  const status = service === 'checking' ? t('Checking service…', '正在检查服务…')
+  const privacy = t('Messages you send are processed by DeepSeek. Avoid sharing sensitive information. Chat history is stored in this browser.', '消息内容将由 DeepSeek 处理，请勿提交敏感信息；对话记录仅保存在本地浏览器中。')
+  const status = service === 'checking' ? t('Checking service…', '正在检测服务状态…')
     : service === 'offline' ? t('You’re offline', '当前离线')
-    : isAvailable ? t('Access code required', '需要访问码') : t('AI service unavailable', 'AI 服务暂不可用')
+    : isAvailable ? t('Access code required', '请输入访问码') : t('AI service unavailable', 'AI 服务暂不可用')
 
   useEffect(() => {
     const request = new AbortController()
@@ -106,13 +106,13 @@ export function Intelligence() {
   }
 
   function errorMessage(error: unknown) {
-    if (!navigator.onLine) return t('You’re offline. Reconnect, then retry.', '当前离线。重新联网后可以重试。')
+    if (!navigator.onLine) return t('You’re offline. Reconnect, then retry.', '当前网络离线，恢复连接后可重试。')
     switch (error instanceof Error ? error.message : '') {
-      case 'access': return t('The access code was rejected.', '访问码无效。')
-      case 'limit': return t('The request limit was reached or the service is busy. Try again later.', '请求已达上限或服务正忙，请稍后再试。')
+      case 'access': return t('The access code was rejected.', '访问码不正确。')
+      case 'limit': return t('The request limit was reached or the service is busy. Try again later.', '请求次数已达上限或服务正忙，请稍后再试。')
       case 'unavailable': return t('The AI service is unavailable right now.', 'AI 服务当前不可用。')
-      case 'timeout': return t('The response timed out. You can retry.', '回复超时，可以重试。')
-      default: return t('The response could not be completed. You can retry.', '回复未完成，可以重试。')
+      case 'timeout': return t('The response timed out. You can retry.', '响应超时，请重试。')
+      default: return t('The response could not be completed. You can retry.', '生成未完成，请重试。')
     }
   }
 
@@ -135,7 +135,7 @@ export function Intelligence() {
         if (generation.current === controller) setReply(answer)
       })
       complete = true
-      if (limited && generation.current === controller) setNotice(t('The response reached its length limit.', '回复达到了长度上限。'))
+      if (limited && generation.current === controller) setNotice(t('The response reached its length limit.', '回答已达到单次长度上限。'))
     } catch (error) {
       if (generation.current === controller) setNotice(controller.signal.aborted ? t('Generation stopped.', '已停止生成。') : errorMessage(signal.aborted ? signal.reason : error))
     } finally {
@@ -153,7 +153,7 @@ export function Intelligence() {
     const prompt = value.trim()
     if (!prompt || prompt.length > maxPrompt || !isAvailable || !access.trim() || generation.current) return
     if (!active && history.conversations.length >= 12) {
-      setNotice(t('Delete a conversation before starting another.', '请删除一条旧对话，再开始新对话。'))
+      setNotice(t('Delete a conversation before starting another.', '请先删除一条旧对话，再新建对话。'))
       return
     }
     const chat = active ?? { id: crypto.randomUUID(), title: prompt.replace(/\s+/g, ' ').slice(0, 72), messages: [] }
@@ -170,10 +170,10 @@ export function Intelligence() {
   if (!history.welcomed) return <article className="ki-app ki-welcome">
     <div className="ki-intro">
       {badge}
-      <span className="ki-provider">{t('Powered by DeepSeek', '由 DeepSeek 提供支持')}</span>
+      <span className="ki-provider">{t('Powered by DeepSeek', '由 DeepSeek 驱动')}</span>
       <h3>{t('Meet KennyOS Intelligence.', '认识 KennyOS Intelligence。')}</h3>
-      <p className="ki-tagline">{t('Curiosity starts here.', '从好奇心开始。')}</p>
-      <p>{t('A real conversational AI, built into KennyOS. Ask questions, explore ideas, or work through a problem.', 'KennyOS 内置的真实对话 AI。你可以提问、探索想法，或一起解决问题。')}</p>
+      <p className="ki-tagline">{t('Curiosity starts here.', '从好奇出发。')}</p>
+      <p>{t('A real conversational AI, built into KennyOS. Ask questions, explore ideas, or work through a problem.', '内置于 KennyOS 的真实对话助手。你可以随时提问、梳理思路，或探讨具体问题。')}</p>
       {statusControl}
       <button type="button" className="ki-primary" onClick={() => commit({ ...current.current, welcomed: true })}>{t('Start a conversation →', '开始对话 →')}</button>
       <p className="ki-privacy">{privacy}</p>
@@ -181,10 +181,10 @@ export function Intelligence() {
   </article>
 
   const prompts = [
-    t('What can I explore in KennyOS?', '我可以在 KennyOS 里探索什么？'),
-    t('How do I make race strategy calls in PITWALL?', '在 PITWALL 里怎么制定比赛策略？'),
-    t('How does Atlas Research map a question?', 'Atlas Research 如何把问题变成知识地图？'),
-    t('What did Kenny build for GTA V?', 'Kenny 为 GTA V 做了哪些模组？'),
+    t('What can I explore in KennyOS?', 'KennyOS 里可以探索哪些内容？'),
+    t('How do I make race strategy calls in PITWALL?', '在 PITWALL 中如何制定正赛策略？'),
+    t('How does Atlas Research map a question?', 'Atlas Research 如何把问题整理成图谱？'),
+    t('What did Kenny build for GTA V?', 'Kenny 为 GTA V 做过哪些模组？'),
   ]
 
   return <article className="ki-app"><div className="ki-layout">
@@ -199,7 +199,7 @@ export function Intelligence() {
       <nav className="ki-history" aria-label={t('Recent conversations', '最近对话')}>
         {history.conversations.map(chat => <button key={chat.id} type="button" disabled={busy} aria-current={chat.id === history.active ? 'true' : undefined} onClick={() => select(chat.id)}>{chat.title}</button>)}
       </nav>
-      {!!history.conversations.length && <button type="button" className="ki-quiet" disabled={busy} onClick={() => setConfirm('all')}>{t('Clear all chats', '清除全部对话')}</button>}
+      {!!history.conversations.length && <button type="button" className="ki-quiet" disabled={busy} onClick={() => setConfirm('all')}>{t('Clear all chats', '清空全部对话')}</button>}
     </aside>
     <div className="ki-main">
       <header className="ki-bar">
@@ -210,13 +210,10 @@ export function Intelligence() {
       </header>
       <div className="ki-options">
         {statusControl}
-        {isAvailable && <div className="ki-access-hint">
-          <label className="ki-access">
-            {t('Access code', '访问码')}
-            <input type="password" autoComplete="off" aria-describedby="ki-birthday-hint" value={access} maxLength={128} disabled={busy} onChange={event => setAccess(event.target.value)} />
-          </label>
-          <small id="ki-birthday-hint">{t('Hint: Kenny was born in 2008.', '提示：Kenny 出生于 2008 年。')}</small>
-        </div>}
+        {isAvailable && <label className="ki-access">
+          {t('Access code', '访问码')}
+          <input type="password" autoComplete="off" value={access} maxLength={128} disabled={busy} onChange={event => setAccess(event.target.value)} />
+        </label>}
         {active && <div className="ki-chat-actions">
           <button type="button" className="ki-quiet" disabled={busy} onClick={() => { setTitle(active.title); setEditing(true) }}>{t('Rename', '重命名')}</button>
           <button type="button" className="ki-quiet" disabled={busy} onClick={() => setConfirm('one')}>{t('Delete chat', '删除对话')}</button>
@@ -233,7 +230,7 @@ export function Intelligence() {
       </div>
       <div className="ki-transcript" ref={transcript} tabIndex={0} aria-label={t('Conversation', '对话内容')}
         onScroll={event => { const node = event.currentTarget; follow.current = node.scrollHeight - node.clientHeight - node.scrollTop < 48 }}>
-        {!messages.length && <div className="ki-empty"><h3>{t('What are you curious about?', '今天，你对什么好奇？')}</h3>
+        {!messages.length && <div className="ki-empty"><h3>{t('What are you curious about?', '今天想聊点什么？')}</h3>
           <div>{prompts.map(prompt => <button key={prompt} type="button" className="ki-prompt"
             onClick={() => { setDraft(prompt); composer.current?.focus() }}>{prompt}</button>)}</div>
         </div>}
@@ -246,9 +243,9 @@ export function Intelligence() {
         </article>}
       </div>
       <div className="ki-compose">
-        {(busy || notice || storageFailed) && <p role="status">{storageFailed ? t('Browser storage is unavailable. Changes may be lost when you close the app.', '浏览器存储不可用，关闭应用后可能丢失更改。') : notice || t('Generating response…', '正在生成回复…')}</p>}
+        {(busy || notice || storageFailed) && <p role="status">{storageFailed ? t('Browser storage is unavailable. Changes may be lost when you close the app.', '浏览器存储不可用，关闭页面后更改可能不会保留。') : notice || t('Generating response…', '正在生成回答…')}</p>}
         <form onSubmit={event => { event.preventDefault(); send(draft) }}>
-          <textarea ref={composer} aria-label={t('Message', '消息')} value={draft} maxLength={maxPrompt} rows={2} placeholder={t('Ask Intelligence…', '问问 Intelligence…')}
+          <textarea ref={composer} aria-label={t('Message', '消息')} value={draft} maxLength={maxPrompt} rows={2} placeholder={t('Ask Intelligence…', '向 Intelligence 提问…')}
             onChange={event => setDraft(event.target.value)} onKeyDown={event => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
                 event.preventDefault(); send(draft)
@@ -256,7 +253,7 @@ export function Intelligence() {
             }} />
           <div className="ki-submit">
             {!busy && active && !!messages.length && <button type="button" className="ki-quiet" disabled={!isAvailable || !access.trim()}
-              onClick={() => void generate(active, messages.at(-1)?.role === 'assistant' ? messages.slice(0, -1) : messages, messages.at(-1)?.role === 'assistant')}>{t('Regenerate response', '重新生成回复')}</button>}
+              onClick={() => void generate(active, messages.at(-1)?.role === 'assistant' ? messages.slice(0, -1) : messages, messages.at(-1)?.role === 'assistant')}>{t('Regenerate response', '重新生成')}</button>}
             {busy ? <button type="button" className="ki-primary" onClick={() => generation.current?.abort()}>{t('Stop', '停止')}</button>
               : <button type="submit" className="ki-primary" disabled={!isAvailable || !access.trim() || !draft.trim()}>{t('Send', '发送')}</button>}
           </div>

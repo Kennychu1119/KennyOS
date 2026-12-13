@@ -32,8 +32,6 @@
 .ki-bar > div, .ki-status, .ki-chat-actions, .ki-confirm, .ki-access { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .ki-status { color: var(--os-muted); }
 .ki-access input { width: min(132px, 36cqw); }
-.ki-access-hint { display: grid; gap: 3px; }
-.ki-access-hint small { color: var(--os-muted); font-size: inherit; }
 .ki-confirm { width: 100%; }
 .ki-confirm input { min-width: 0; flex: 1; }
 .ki-mobile-history { display: none; }
@@ -68,4 +66,12 @@
   .ki-mobile-history { display: flex; align-items: center; gap: 4px; font-size: 0; }
   .ki-app .ki-mobile-history select { font-size: 12px; max-width: 40cqw; }
   .ki-history { display: none; }
+  .ki-empty > div { grid-template-columns: 1fr; }
+  .ki-access input { width: min(156px, 46cqw); }
+}
+
+@container (max-height: 360px) {
+  .ki-bar, .ki-options, .ki-compose { padding-block: 4px; }
+  .ki-compose .ki-privacy { display: none; }
+  .ki-compose textarea { min-height: 36px; }
 }
