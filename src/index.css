@@ -1,0 +1,17 @@
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #edf6f3;
+  background: #121a20;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  color-scheme: dark;
+  --mint: #a9fbd7;
+  --muted: #bac9c8;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; }
+button { font: inherit; color: inherit; }
+button:not(:disabled) { cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+[hidden] { display: none !important; }

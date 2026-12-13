@@ -1,0 +1,29 @@
+.modding-case {
+  display: grid;
+  gap: 12px;
+  max-width: 65ch;
+  min-width: 0;
+}
+.modding-case header { border-bottom: 1px solid var(--os-border); padding-bottom: 12px; }
+.modding-case h3 { margin-top: 0; }
+.modding-case h4 { margin: 0 0 5px; font-size: 1.08em; }
+.modding-case header h4 { font-size: clamp(22px, 5cqw, 42px); line-height: 1.05; letter-spacing: -.045em; }
+.modding-case p { margin: 0; }
+.modding-case .modding-role { color: var(--os-muted); }
+.modding-case .modding-subtitle { margin-top: 6px; color: var(--os-ink); }
+.modding-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; gap: 6px; }
+.modding-metrics > div { display: flex; flex-direction: column-reverse; border-bottom: 1px solid var(--os-border); padding-bottom: 8px; }
+.modding-metrics dt { color: var(--os-muted); font-size: 11px; }
+.modding-metrics dd { margin: 0; color: var(--os-ink); font-size: clamp(20px, 5.1cqw, 42px); font-weight: 660; letter-spacing: -.065em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.modding-case .modding-source { margin-top: -7px; font-size: 11px; }
+.modding-case .modding-gallery-empty { padding: 14px 12px; background: var(--os-soft); border: 1px solid var(--os-border); }
+.modding-gallery figure { margin: 0; }
+.modding-featured, .modding-thumbnails button { padding: 0; border: 1px solid var(--os-border); background: var(--os-soft); color: var(--os-ink); }
+.modding-featured { width: 100%; text-align: left; }
+.modding-featured img, .modding-thumbnails img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.modding-featured img { object-fit: contain; }
+.modding-featured[aria-expanded="true"] img { aspect-ratio: auto; max-height: 65vh; object-fit: contain; }
+.modding-featured span { display: block; padding: 7px 10px; }
+.modding-thumbnails { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 6px; margin-top: 6px; }
+.modding-thumbnails button[aria-pressed="true"] { border-color: var(--os-accent); }
+.modding-case a { display: inline-block; margin-top: 8px; }

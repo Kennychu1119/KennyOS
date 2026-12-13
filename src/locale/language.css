@@ -1,0 +1,27 @@
+.language-switch {
+  min-width: 36px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  min-height: 29px;
+  background: transparent;
+  padding: 0 7px;
+  font: 650 11px/1 system-ui, sans-serif;
+  white-space: nowrap;
+}
+.studio-header .studio-tools { margin-left: auto; }
+.studio-language { margin-left: 7px; pointer-events: auto; }
+.studio-language .language-switch {
+  background: #211f1dec;
+  color: #f6eee4;
+  border-color: #fff3da46;
+  min-height: 36px;
+}
+.studio-language .language-switch:hover { border-color: #ead8be; }
+.os-menu .language-switch, .os-preferences .language-switch {
+  border-color: var(--os-border);
+  background: var(--os-well);
+}
+.boot-title .language-switch { border-color: #747066; color: #e3dbc7; }
+@container (max-width: 345px) {
+  .os-menu .language-switch { min-width: 30px; padding-inline: 4px; }
+}

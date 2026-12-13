@@ -1,0 +1,27 @@
+.sound-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  border: 1px solid #fff3da46; border-radius: 5px; min-height: 36px;
+  padding: 0 8px; color: #f6eee4; background: #211f1dec;
+  font: 650 11px system-ui, sans-serif; white-space: nowrap;
+}
+.sound-toggle:hover { border-color: #ead8be; }
+.studio-language { display: flex; gap: 6px; }
+.boot-actions .sound-toggle span { margin: 0; }
+.os-sound-preferences { padding-bottom: 0; }
+.soundtrack-info { display: grid; gap: 2px; font-size: 11px; color: var(--os-muted); }
+.soundtrack-info strong { font-size: 15px; color: var(--os-ink); }
+.soundtrack-controls { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.soundtrack .sound-toggle {
+  min-height: 30px; border-color: var(--os-border); color: var(--os-ink); background: var(--os-well);
+}
+.soundtrack p { margin: 5px 0; font-size: 11px; color: var(--os-muted); }
+.soundtrack-range {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: 3px 8px; margin-top: 8px; font-size: 11px;
+}
+.soundtrack-range input { grid-column: 1; grid-row: 2; width: 100%; margin: 0; accent-color: var(--os-accent); }
+.soundtrack-range > span:last-child { grid-row: 2; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  .studio-language .sound-toggle { min-width: 38px; }
+  .studio-language .sound-toggle span { display: none; }
+}

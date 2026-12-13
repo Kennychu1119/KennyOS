@@ -1,0 +1,67 @@
+.boot-console {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  color-scheme: dark;
+  color: #ccc;
+  background: #0c0c0c;
+  font: 13px/1.48 "Cascadia Mono", var(--mono);
+  outline: 0;
+  opacity: 1;
+  transition: opacity 250ms ease;
+}
+.boot-console[data-fade="true"] { opacity: 0; }
+.boot-console[data-reduced="true"] { transition: none; }
+.boot-title, .boot-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-inline: clamp(12px, 2.3vw, 32px);
+  background: #171717;
+}
+.boot-title { min-height: 36px; border-bottom: 1px solid #303030; color: #ddd; font-size: 12px; }
+.boot-icon { color: #ddd5a9; }
+.boot-title-note { margin-left: auto; color: #969696; font-size: 11px; }
+.boot-log { min-height: 0; overflow: auto; padding: 15px clamp(12px, 2.3vw, 32px) 24px; overflow-wrap: anywhere; }
+.boot-log:focus-visible { outline: 1px solid #999; outline-offset: -3px; }
+.boot-banner { color: #e7e7e7; margin-bottom: 1lh; }
+.boot-command-group { margin-bottom: .7lh; }
+.boot-prompt { color: #eee; white-space: pre-wrap; }
+.boot-prompt span { color: #d9cd8b; }
+.boot-line { color: #bdbdbd; }
+.boot-line[data-level="success"] { color: #9ebc91; }
+.boot-line[data-level="warning"] { color: #d9b879; }
+.boot-line[data-level="error"] { color: #eb9d95; }
+.boot-cursor { display: inline-block; width: .63em; height: 1.05em; vertical-align: -.13em; background: #ccc; animation: boot-caret 1.05s step-end infinite; }
+@keyframes boot-caret { 50% { opacity: 0; } }
+.boot-console[data-reduced="true"] .boot-cursor { animation: none; }
+.boot-actions { min-height: 46px; border-top: 1px solid #303030; flex-wrap: wrap; gap: 4px 12px; padding-block: 3px; }
+.boot-actions button, .boot-start { border: 1px solid #545454; background: #1c1c1c; color: #e8e8e8; border-radius: 2px; padding: 6px 10px; }
+.boot-actions button:disabled { opacity: .64; }
+.boot-actions button:hover:not(:disabled), .boot-start:hover { background: #303030; }
+.boot-actions button span, .boot-status { color: #aaa; font-size: 11px; }
+.boot-actions button span { margin-left: 6px; }
+.boot-status { margin-left: auto; }
+.boot-confirm {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(calc(100% - 32px), 410px);
+  padding: 20px;
+  text-align: center;
+  border: 1px solid #656259;
+  background: #101010;
+  color: #ddd;
+}
+.boot-confirm h1 { font: inherit; margin: 0 0 10px; color: #f0e8cd; }
+.boot-confirm p { margin: 0 0 16px; color: #bcbcbc; }
+.boot-start { color: #ddd5a9; min-height: 42px; padding-inline: 20px; }
+.boot-console button:focus-visible { outline: 2px solid #e2d5a0; outline-offset: 3px; }
+@media (max-width: 500px) {
+  .boot-console { font-size: 12px; }
+  .boot-actions button { min-height: 40px; }
+}
