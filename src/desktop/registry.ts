@@ -16,7 +16,7 @@ type Application = {
 }
 
 export const apps = {
-  intelligence: { name: 'KennyOS Intelligence', kind: 'utility', category: 'Workspace', description: 'Conversational AI powered by DeepSeek.', size: [780, 543], min: [315, 280] },
+  intelligence: { name: 'KennyOS Intelligence', kind: 'utility', category: 'Workspace', description: 'Conversational AI powered by OpenAI models.', size: [780, 543], min: [315, 280] },
   showcase: { name: 'KennyOS Showcase', kind: 'utility', category: 'Portfolio', description: 'An introduction to Kenny and his projects.', size: [594, 410], min: [310, 245] },
   about: { name: 'About', kind: 'about', category: 'System', description: 'The story behind the workstation.', size: [470, 350], min: [330, 250] },
   pitwall: { name: 'PITWALL', kind: 'project', category: 'Project', description: 'A Formula racing strategy simulator built around tire, pace and pit-stop decisions.', size: [555, 456], min: [310, 215] },

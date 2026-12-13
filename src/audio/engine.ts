@@ -121,6 +121,8 @@ export function createAudioEngine(url: string | undefined, createContext = () =>
   let mixer: Mixer | undefined
   let source: AudioBufferSourceNode | undefined
   let track: AudioBuffer | undefined
+  let preloadedBytes: ArrayBuffer | undefined
+  let preloading: Promise<void> | undefined
   let loading: AbortController | undefined
   let progress: ReturnType<typeof setInterval> | undefined
   let startedAt = 0
@@ -195,17 +197,67 @@ export function createAudioEngine(url: string | undefined, createContext = () =>
     fieldLevels()
   }
 
+  function preload() {
+    if (track || preloadedBytes || !url) return Promise.resolve()
+    if (preloading) return preloading
+    const request = new AbortController()
+    loading = request
+    update({ status: 'loading' })
+    preloading = (async () => {
+      try {
+        const response = await fetch(url, { signal: request.signal })
+        if (!response.ok || !response.headers.get('Content-Type')?.toLowerCase().startsWith('audio/')) {
+          throw new Error('Soundtrack is unavailable')
+        }
+        const bytes = await response.arrayBuffer()
+        if (request.signal.aborted) return
+        preloadedBytes = bytes
+        // Decode ahead of the user gesture when OfflineAudioContext is available so playback starts immediately on tap.
+        if (typeof OfflineAudioContext !== 'undefined') {
+          try {
+            const decoder = new OfflineAudioContext(2, 1, 44_100)
+            const buffer = await decoder.decodeAudioData(bytes.slice(0))
+            if (request.signal.aborted) return
+            wrapAt = prepareLoop(buffer)
+            track = buffer
+            preloadedBytes = undefined
+            update({ status: 'ready', duration: buffer.duration })
+            reconcile()
+            return
+          } catch {
+            // Fall back to decoding with the live AudioContext upon unlock.
+          }
+        }
+        update({ status: 'ready' })
+      } catch {
+        if (!request.signal.aborted) update({ status: 'unavailable', requested: false })
+      } finally {
+        if (loading === request) loading = undefined
+        preloading = undefined
+      }
+    })()
+    return preloading
+  }
+
   async function load(audio: AudioContext) {
-    if (track || loading || !url) return
+    if (track || !url) return
+    if (preloading) await preloading
+    if (track) { reconcile(); return }
+    if (loading) return
     const request = new AbortController()
     loading = request
     update({ status: 'loading' })
     try {
-      const response = await fetch(url, { signal: request.signal })
-      if (!response.ok || !response.headers.get('Content-Type')?.toLowerCase().startsWith('audio/')) {
-        throw new Error('Soundtrack is unavailable')
+      let bytes = preloadedBytes
+      preloadedBytes = undefined
+      if (!bytes) {
+        const response = await fetch(url, { signal: request.signal })
+        if (!response.ok || !response.headers.get('Content-Type')?.toLowerCase().startsWith('audio/')) {
+          throw new Error('Soundtrack is unavailable')
+        }
+        bytes = await response.arrayBuffer()
       }
-      const buffer = await audio.decodeAudioData(await response.arrayBuffer())
+      const buffer = await audio.decodeAudioData(bytes)
       if (request.signal.aborted) return
       wrapAt = prepareLoop(buffer)
       track = buffer
@@ -278,7 +330,7 @@ export function createAudioEngine(url: string | undefined, createContext = () =>
   return {
     snapshot: () => current,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } },
-    toggleSound, play, cue,
+    toggleSound, play, preload, cue,
     pause() { update({ requested: false }); stop() },
     setVolume(value: number) {
       if (!Number.isFinite(value)) return
@@ -318,6 +370,8 @@ export function createAudioEngine(url: string | undefined, createContext = () =>
     dispose() {
       loading?.abort()
       loading = undefined
+      preloadedBytes = undefined
+      preloading = undefined
       stop()
       void ctx?.close().catch(() => {})
       ctx = mixer = track = undefined

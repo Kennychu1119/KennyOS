@@ -211,7 +211,7 @@ function Session({ state, dispatch, appearance, reduced, fallback, lighting, cha
 
   const controls = { preferences, theme: appearance.theme, lighting, reduced, changePreferences: apply, changeLighting, reset }
   const commands: Command[] = [
-    ...appIds.map(id => ({ id, label: t('Open ' + apps[id].name, '打开 ' + appName(id, language)), group: t("Application", "应用"), keywords: id + ' ' + apps[id].name + ' ' + appName(id, 'zh-CN') + (id === 'intelligence' ? ' AI KI DeepSeek 人工智能' : ''), run: () => open(id) })),
+    ...appIds.map(id => ({ id, label: t('Open ' + apps[id].name, '打开 ' + appName(id, language)), group: t("Application", "应用"), keywords: id + ' ' + apps[id].name + ' ' + appName(id, 'zh-CN') + (id === 'intelligence' ? ' AI KI OpenAI 人工智能' : ''), run: () => open(id) })),
     ...(['light', 'dark', 'system'] as const).map(theme => ({
       id: 'theme-' + theme, label: t('Use ' + theme + ' appearance', '切换外观：' + appearanceNames[theme]), group: t("Appearance", "外观"), run: () => { apply({ theme }); setOverlay(null) },
     })),

@@ -304,7 +304,6 @@ export function mountStudio(
     if (!assetsStarted && !assetTimer) {
       assetTimer = window.setTimeout(() => {
         assetTimer = 0
-        if (document.hidden) return
         assetsStarted = true
         void loadAssets(() => {
           experiences.syncPrism()

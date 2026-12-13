@@ -203,3 +203,23 @@ test('no file, an HTML fallback or a failed decode creates no playback', async t
   assert.equal(audio.snapshot().requested, false)
   assert.equal(context.tracks.length, 0)
 })
+
+test('preload caches soundtrack bytes so play starts without a second fetch', async t => {
+  let requests = 0
+  t.mock.method(globalThis, 'fetch', async () => {
+    requests++
+    return new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'audio/mpeg' } })
+  })
+  const context = new Context()
+  const audio = createAudioEngine(soundtrackRoute, () => context)
+  t.after(() => audio.dispose())
+  await audio.preload()
+  assert.equal(requests, 1)
+  assert.equal(audio.snapshot().status, 'ready')
+  audio.arrive()
+  audio.play()
+  await settle()
+  assert.equal(requests, 1)
+  assert.equal(audio.snapshot().playing, true)
+  assert.equal(context.tracks.length, 1)
+})

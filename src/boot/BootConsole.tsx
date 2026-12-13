@@ -130,9 +130,9 @@ export function BootConsole({ lines, ready, direct, desktopTarget, reduced, star
     [studioActive ? waiting('module', t("Waiting for the studio runtime module...", "等待工作室模块加载…")) : skipped],
     [studioActive ? waiting('renderer', t("Waiting for WebGL initialization...", "等待 WebGL 初始化…")) : skipped, ...(lines.fallback ? [lines.fallback] : [])],
     direct
-      ? [info(t("External studio resources are not required for direct desktop.", "直达桌面模式无需加载 3D 工作室资源。"))]
+      ? [info(t("External studio resources are not required for direct desktop.", "直达桌面模式无需加载 3D 工作室资源。")), ...(lines.audio ? [lines.audio] : [])]
       : [waiting('scene', t("Waiting for the base scene...", "等待基础场景构建…")),
-        ...(['model', 'materials', 'environment'] as const).flatMap(id => lines[id] ? [lines[id]] : [])],
+        ...(['model', 'materials', 'environment', 'audio'] as const).flatMap(id => lines[id] ? [lines[id]] : [])],
     [studioActive ? waiting('interactions', t("Waiting for the studio interaction registry...", "等待交互模块注册…")) : skipped],
     [waiting('desktop', t("Waiting for the React desktop shell...", "等待桌面环境挂载…"))],
     [direct ? skipped : waiting('projection', t("Waiting for monitor projection setup...", "等待显示器投影对齐…"))],

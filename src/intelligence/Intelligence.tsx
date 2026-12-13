@@ -33,7 +33,7 @@ export function Intelligence() {
   const follow = useRef(true)
   const isAvailable = service === 'configured'
 
-  const privacy = t('Messages you send are processed by DeepSeek. Avoid sharing sensitive information. Chat history is stored in this browser.', '消息内容将由 DeepSeek 处理，请勿提交敏感信息；对话记录仅保存在本地浏览器中。')
+  const privacy = t('Messages you send are processed by OpenAI models. Avoid sharing sensitive information. Chat history is stored in this browser.', '消息内容将由 OpenAI 模型处理，请勿提交敏感信息；对话记录仅保存在本地浏览器中。')
   const status = service === 'checking' ? t('Checking service…', '正在检测服务状态…')
     : service === 'offline' ? t('You’re offline', '当前离线')
     : isAvailable ? t('Access code required', '请输入访问码') : t('AI service unavailable', 'AI 服务暂不可用')
@@ -170,7 +170,7 @@ export function Intelligence() {
   if (!history.welcomed) return <article className="ki-app ki-welcome">
     <div className="ki-intro">
       {badge}
-      <span className="ki-provider">{t('Powered by DeepSeek', '由 DeepSeek 驱动')}</span>
+      <span className="ki-provider">{t('Powered by OpenAI', '由 OpenAI 模型驱动')}</span>
       <h3>{t('Meet KennyOS Intelligence.', '认识 KennyOS Intelligence。')}</h3>
       <p className="ki-tagline">{t('Curiosity starts here.', '从好奇出发。')}</p>
       <p>{t('A real conversational AI, built into KennyOS. Ask questions, explore ideas, or work through a problem.', '内置于 KennyOS 的真实对话助手。你可以随时提问、梳理思路，或探讨具体问题。')}</p>
@@ -203,7 +203,7 @@ export function Intelligence() {
     </aside>
     <div className="ki-main">
       <header className="ki-bar">
-        <div>{badge}<strong>Intelligence</strong><span className="ki-provider">DeepSeek</span></div>
+        <div>{badge}<strong>Intelligence</strong><span className="ki-provider">{t('OpenAI', 'OpenAI 模型')}</span></div>
         <label>{t('Mode', '模式')} <select value={mode} disabled={busy} onChange={event => setMode(event.target.value as Mode)}>
           <option value="chat">{t('Chat', '聊天')}</option><option value="reasoning">{t('Reasoning', '推理')}</option>
         </select></label>
@@ -242,7 +242,7 @@ export function Intelligence() {
           {message.role === 'user' ? <p>{message.content}</p> : <><ResponseText text={message.content} /><CopyText value={message.content} /></>}
         </article>)}
         {busy && <article className="ki-message" data-role="assistant"><strong>Intelligence</strong>
-          {reply ? <ResponseText text={reply} /> : <p>{t('Waiting for DeepSeek…', '正在等待 DeepSeek…')}</p>}
+          {reply ? <ResponseText text={reply} /> : <p>{t('Waiting for OpenAI…', '正在等待 OpenAI 模型响应…')}</p>}
         </article>}
       </div>
       <div className="ki-compose">

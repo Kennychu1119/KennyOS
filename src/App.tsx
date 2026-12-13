@@ -89,7 +89,11 @@ export default function App() {
   const engine = useRef<ReturnType<typeof mountStudio> | null>(null)
   const direct = !!failure || manualDesktop
   const canReturn = manualDesktop && !failure
-  const bootReady = !!lines.desktop && (direct || !!lines.frame)
+  const studioAssetsReady = !!lines.frame
+    && !!lines.model && lines.model.level !== 'info'
+    && !!lines.materials && lines.materials.level !== 'info'
+  const audioReady = !!lines.audio && lines.audio.level !== 'info'
+  const bootReady = !!lines.desktop && audioReady && (direct || studioAssetsReady)
   const fallback = failure ? { text: failure, level: 'warning' as const } : undefined
   const inMonitor = state === 'monitor'
   const studioVisible = state === 'arriving' || state === 'studio'
@@ -98,6 +102,21 @@ export default function App() {
   const showBack = state === 'approaching' || state === 'to-inspection' || state === 'inspection'
 
   useEffect(() => saveDesktop(desktop), [desktop])
+
+  useEffect(() => {
+    let cancelled = false
+    if (audio.snapshot().status === 'unavailable') {
+      report('audio', 'Soundtrack unavailable. Continuing without audio.', 'warning')
+      return
+    }
+    report('audio', 'Preloading studio soundtrack...', 'info')
+    void audio.preload().then(() => {
+      if (cancelled) return
+      const ready = audio.snapshot().status === 'ready'
+      report('audio', ready ? 'Studio soundtrack preloaded.' : 'Soundtrack unavailable. Continuing without audio.', ready ? 'success' : 'warning')
+    })
+    return () => { cancelled = true }
+  }, [audio, report])
 
   useLayoutEffect(() => {
     startup.current = { blocked: bootActive, reduced }
