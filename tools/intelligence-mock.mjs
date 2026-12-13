@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { reserveScript, releaseScript } from '../netlify/functions/intelligence.mjs'
+import { reserveScript } from '../netlify/functions/intelligence.mjs'
 
 export const code = 'local-fixture-access-code-only'
 export const env = {
@@ -14,7 +14,6 @@ export const env = {
 
 export function mockNetwork({ output, broken = false, slow = false, quotaDown = false, onProvider = () => {} } = {}) {
   const counts = new Map()
-  const reservations = new Map()
   return (url, options) => {
     const data = JSON.parse(options.body)
     if (url === env.INTELLIGENCE_REDIS_URL) {
@@ -22,18 +21,11 @@ export function mockNetwork({ output, broken = false, slow = false, quotaDown = 
       assert.equal(data[0], 'EVAL')
       const keys = data.slice(3, 3 + Number(data[2]))
       const args = data.slice(3 + keys.length)
-      if (data[1] === releaseScript) {
-        reservations.delete(args[0])
-        return Response.json({ result: 1 })
-      }
       assert.equal(data[1], reserveScript)
-      const [time, expires, id, mode] = args
-      for (const [lease, detail] of reservations) if (detail.expires <= Number(time)) reservations.delete(lease)
-      if (reservations.size >= 3 || [...reservations.values()].some(lease => lease.client === keys[1])
-        || (counts.get(keys[2]) ?? 0) >= 100 || (counts.get(keys[3]) ?? 0) >= 10
-        || (mode === 'reasoning' && (counts.get(keys[4]) ?? 0) >= 3)) return Response.json({ result: 0 })
-      for (const key of keys.slice(2, mode === 'reasoning' ? 5 : 4)) counts.set(key, (counts.get(key) ?? 0) + 1)
-      reservations.set(id, { client: keys[1], expires: Number(expires) })
+      assert.equal(keys.length, 2)
+      assert.equal(args.length, 0)
+      if ((counts.get(keys[0]) ?? 0) >= 1000 || (counts.get(keys[1]) ?? 0) >= 100) return Response.json({ result: 0 })
+      for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1)
       return Response.json({ result: 1 })
     }
 

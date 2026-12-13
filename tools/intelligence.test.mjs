@@ -50,25 +50,31 @@ test('streams fragmented content, drops reasoning traces, and gives the provider
   assert.equal(upstream.max_tokens, 1536)
 })
 
-test('mock quota contract enforces visitor, reasoning, global and concurrency admission', async () => {
+test('mock quota contract enforces visitor (100) and global (1000) daily caps without reasoning or concurrency limits', async () => {
   let calls = 0
   const handler = createHandler(env, mockNetwork({ onProvider: () => calls++ }))
   for (let index = 0; index < 100; index++) {
-    const ip = index < 10 ? visitor.ip : 'visitor-' + index
-    const mode = index < 3 ? 'reasoning' : 'chat'
-    const response = await handler(request({ ...good, mode }), { ip })
+    const mode = index < 10 ? 'reasoning' : 'chat'
+    const response = await handler(request({ ...good, mode }), visitor)
     assert.equal(response.status, 200)
     await response.text()
-    if (index === 2) assert.equal((await handler(request({ ...good, mode }), { ip })).status, 429)
-    if (index === 9) assert.equal((await handler(request(), { ip })).status, 429)
+  }
+  assert.equal((await handler(request(), visitor)).status, 429)
+
+  for (let group = 1; group < 10; group++) {
+    const ip = 'visitor-' + group
+    for (let index = 0; index < 100; index++) {
+      const response = await handler(request(), { ip })
+      assert.equal(response.status, 200)
+      await response.text()
+    }
   }
   assert.equal((await handler(request(), { ip: 'different-ip' })).status, 429)
-  assert.equal(calls, 100)
+  assert.equal(calls, 1000)
 
   const concurrent = createHandler(env, mockNetwork({ slow: true }))
-  const open = await Promise.all(['a', 'b', 'c'].map(ip => concurrent(request(), { ip })))
+  const open = await Promise.all(['a', 'a', 'b', 'c'].map(ip => concurrent(request(), { ip })))
   assert.ok(open.every(response => response.ok))
-  assert.equal((await concurrent(request(), { ip: 'd' })).status, 429)
   await Promise.all(open.map(response => response.body.cancel()))
 })
 
@@ -78,7 +84,7 @@ test('stream errors are normalized and cancellation reaches the provider', async
   let signal
   const handler = createHandler(env, mockNetwork({ slow: true, onProvider: (_data, upstreamSignal) => { signal = upstreamSignal } }))
   const response = await handler(request(), visitor)
-  assert.equal((await handler(request(), visitor)).status, 429)
+  assert.equal(response.status, 200)
   await response.body.cancel()
   assert.equal(signal.aborted, true)
 })

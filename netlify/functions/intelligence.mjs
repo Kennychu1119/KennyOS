@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 const models = new Set(['deepseek-flash', 'deepseek-v4-pro'])
 const upstream = 'https://api.deepseek.com/chat/completions'
@@ -15,23 +15,13 @@ const timeout = 45_000
 const maxBody = 65_536
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
 
-// All admission checks and reservations run in one atomic Redis operation.
+// Daily global and per-visitor quota checks and increments run atomically in Redis.
 export const reserveScript = `
-local now = tonumber(ARGV[1])
-redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
-if redis.call('ZCARD', KEYS[1]) >= 3 then return 0 end
-redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', now)
-if redis.call('ZCARD', KEYS[2]) > 0 then return 0 end
-if tonumber(redis.call('GET', KEYS[3]) or '0') >= 100 then return 0 end
-if tonumber(redis.call('GET', KEYS[4]) or '0') >= 10 then return 0 end
-if ARGV[4] == 'reasoning' and tonumber(redis.call('GET', KEYS[5]) or '0') >= 3 then return 0 end
-for i=3,4 do redis.call('INCR', KEYS[i]); redis.call('EXPIRE', KEYS[i], 172800) end
-if ARGV[4] == 'reasoning' then redis.call('INCR', KEYS[5]); redis.call('EXPIRE', KEYS[5], 172800) end
-for i=1,2 do redis.call('ZADD', KEYS[i], ARGV[2], ARGV[3]); redis.call('EXPIRE', KEYS[i], 120) end
+if tonumber(redis.call('GET', KEYS[1]) or '0') >= 1000 then return 0 end
+if tonumber(redis.call('GET', KEYS[2]) or '0') >= 100 then return 0 end
+for i=1,2 do redis.call('INCR', KEYS[i]); redis.call('EXPIRE', KEYS[i], 172800) end
 return 1
 `
-
-export const releaseScript = "for i=1,2 do redis.call('ZREM', KEYS[i], ARGV[1]) end; return 1"
 
 function json(body, status = 200, extra = {}) {
   return Response.json(body, { status, headers: { ...headers, ...extra } })
@@ -136,22 +126,18 @@ export function createHandler(env = process.env, network = fetch) {
     let input
     try { input = await body(request) } catch (error) { return json({ error: 'invalid' }, error instanceof RangeError ? 413 : 400) }
     if (!validate(input)) return json({ error: 'invalid' }, 400)
-    const now = Date.now()
+    const utc = Math.floor(Date.now() / day)
     const visitor = createHmac('sha256', cfg.code).update(context.ip).digest('hex')
     const prefix = '{kennyos-intelligence-v1}:'
-    const utc = Math.floor(now / day)
-    const keys = [prefix + 'active', prefix + 'active:' + visitor, prefix + 'day:' + utc,
-      prefix + 'day:' + utc + ':' + visitor, prefix + 'reasoning:' + utc + ':' + visitor]
-    const id = randomUUID()
+    const keys = [prefix + 'day:' + utc, prefix + 'day:' + utc + ':' + visitor]
     try {
-      if (!await redis(network, cfg, reserveScript, keys, [now, now + 90_000, id, input.mode])) {
+      if (!await redis(network, cfg, reserveScript, keys, [])) {
         return json({ error: 'limit' }, 429)
       }
     } catch {
       return json({ error: 'unavailable' }, 503)
     }
 
-    const release = () => redis(network, cfg, releaseScript, keys.slice(0, 2), [id]).catch(() => {})
     const cancellation = new AbortController()
     const signal = AbortSignal.any([request.signal, cancellation.signal, AbortSignal.timeout(timeout)])
     const thinking = input.mode === 'reasoning'
@@ -169,7 +155,6 @@ export function createHandler(env = process.env, network = fetch) {
       if (!response.ok || !response.body || !response.headers.get('content-type')?.startsWith('text/event-stream')) throw Error('Provider unavailable')
     } catch {
       cancellation.abort()
-      await release()
       return json({ error: signal.reason?.name === 'TimeoutError' ? 'timeout' : 'provider' }, 502)
     }
 
@@ -203,7 +188,6 @@ export function createHandler(env = process.env, network = fetch) {
           emit({ error: signal.reason?.name === 'TimeoutError' ? 'timeout' : 'stream' })
         } finally {
           cancellation.abort()
-          await release()
           if (!closed) controller.close()
         }
       },
