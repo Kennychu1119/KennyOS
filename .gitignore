@@ -31,5 +31,3 @@ dist-ssr
 /public/audio/*
 *.mp3
 !/public/audio/kids.mp3
-
-/public/audio/kids.mp3
