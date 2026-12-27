@@ -107,7 +107,7 @@ export function desktopReducer(state: DesktopState, action: Action): DesktopStat
   const existing = state.windows.find(item => item.id === action.id)
   if (action.type === 'open') {
     const next = existing ? { ...existing, minimized: false } : {
-      id: action.id, rect: initialRect(action.id, action.area, state.windows.length), minimized: false, maximized: false,
+      id: action.id, rect: initialRect(action.id, action.area, state.windows.length), minimized: false, maximized: action.id === 'skyrift',
     }
     return { ...state, recent: [action.id, ...state.recent.filter(id => id !== action.id)].slice(0, 5), windows: [...state.windows.filter(item => item.id !== action.id), next] }
   }

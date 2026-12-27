@@ -50,9 +50,9 @@ try {
   await waitFor('document.querySelector(\'.terminal-transcript\')?.textContent.includes("Opening Atlas Research.")')
 
   await submit('links')
-  await waitFor("document.querySelectorAll('.terminal-transcript a').length === 5")
+  await waitFor("document.querySelectorAll('.terminal-transcript a').length === 6")
   assert.deepEqual(await js("[...document.querySelectorAll('.terminal-transcript a')].map(a => a.href)"), [
-    'https://kennyos.com/', 'https://pitwall.kennyos.com/', 'https://atlas.kennyos.com/',
+    'https://kennyos.com/', 'https://pitwall.kennyos.com/', 'https://atlas.kennyos.com/', 'https://skyrift.kennyos.com/',
     'https://github.com/Kennychu1119', 'mailto:chukenny56@gmail.com',
   ])
   await openApp('about')
@@ -62,7 +62,9 @@ try {
   await js("[...document.querySelectorAll('.showcase-app nav button')].find(button => button.textContent === 'Projects').click()")
   assert.deepEqual(await js("[...document.querySelectorAll('.showcase-page a')].map(a => a.href)"), [
     'https://pitwall.kennyos.com/', 'https://atlas.kennyos.com/',
+    'https://skyrift.kennyos.com/',
   ])
+  assert.ok(await js("[...document.querySelectorAll('.showcase-page button')].some(button => button.textContent === 'Play on KennyOS')"))
   await js("[...document.querySelectorAll('.showcase-app nav button')].find(button => button.textContent === 'Contact').click()")
   assert.deepEqual(await js("[...document.querySelectorAll('.showcase-page a')].map(a => a.href)"), [
     'mailto:chukenny56@gmail.com', 'https://github.com/Kennychu1119',

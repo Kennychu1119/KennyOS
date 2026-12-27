@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { gsap } from 'gsap'
+
+gsap.ticker.lagSmoothing(0)
 import type { ReportBoot } from '../boot/useBoot'
 import { getWallpaper } from '../identity/wallpaper'
 import type { ScreenAppearance } from '../identity/wallpaper'
@@ -33,6 +35,7 @@ type StudioEvents = {
 }
 
 const hoverPositions: Partial<Record<ObjectId, readonly [number, number, number]>> = {
+  skyrift: [1.49, 3.26, -1.50],
   pitwall: [3.41, 1.92, -1.55],
   prism: [2.52, 1.56, 1.05],
   atlas: [-1.95, 1.48, -1.18],
@@ -44,6 +47,7 @@ const hoverPositions: Partial<Record<ObjectId, readonly [number, number, number]
 }
 
 const cueAnchors: Record<StudioCueId, THREE.Vector3> = {
+  skyrift: new THREE.Vector3(1.49, 3.10, -1.80),
   prism: new THREE.Vector3(2.64, 1.76, .55),
   atlas: new THREE.Vector3(-2.18, 1.62, -1.69),
   github: new THREE.Vector3(-4.65, 1.48, -1.64),
@@ -113,6 +117,7 @@ export function mountStudio(
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const slowScreen = matchMedia('(update: slow)')
   let exteriorReduced = false
+  let gameActive = false
   const lowQuality = import.meta.env.VITE_STUDIO_QUALITY === 'low' || navigator.hardwareConcurrency <= 4
   let state: CameraState = 'arriving'
   let inspected: InspectionId | null = null
@@ -149,7 +154,7 @@ export function mountStudio(
   }
 
   function canTurn() {
-    return state === 'inspection' && (inspected === 'prism' || inspected === 'pitwall')
+    return state === 'inspection' && (inspected === 'prism' || inspected === 'pitwall' || inspected === 'skyrift')
   }
 
   function updateCues() {
@@ -214,7 +219,7 @@ export function mountStudio(
   }
 
   function invalidate() {
-    if (!frame && !document.hidden) frame = requestAnimationFrame(draw)
+    if (!frame && !document.hidden && !(gameActive && state === 'monitor')) frame = requestAnimationFrame(draw)
   }
 
   function canHover() {
@@ -424,6 +429,18 @@ export function mountStudio(
     } else if (state === 'approaching' || state === 'monitor') transition('returning', 'studio', .86)
   }
 
+  function setGameActive(active: boolean) {
+    if (gameActive === active) return
+    gameActive = active
+    if (active && state === 'monitor') {
+      window.clearTimeout(ambientTimer)
+      ambientTimer = 0
+      if (frame) cancelAnimationFrame(frame)
+      frame = previousTime = 0
+      onFlyby()
+    } else invalidate()
+  }
+
   function setDisplayPower(lit: boolean, sleeping: boolean) {
     if (displayLit === lit && displaySleeping === sleeping) return
     displayLit = lit
@@ -501,7 +518,9 @@ export function mountStudio(
       alignDesktop(desktop, camera, width, height)
     }
     needsPick = true
-    invalidate()
+    // Canvas buffers are reset by resize; redraw one static monitor frame without resuming the background loop.
+    if (gameActive && state === 'monitor') draw()
+    else invalidate()
   }
 
   function readPointer(event: MouseEvent) {
@@ -769,7 +788,7 @@ export function mountStudio(
   }
 
   return {
-    startArrival, open, back, changeLighting, setScreenAppearance, setDisplayPower, setExteriorReducedMotion, dispose, activate, toggleLamp, setWindowOpen, toggleExplore, moveExplore, rotate,
+    startArrival, open, back, changeLighting, setScreenAppearance, setDisplayPower, setGameActive, setExteriorReducedMotion, dispose, activate, toggleLamp, setWindowOpen, toggleExplore, moveExplore, rotate,
     chooseFinish, toggleExplosion, selectAtlas, resetObject, keyInput, releaseKeys,
   }
 }

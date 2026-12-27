@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import { tmpdir } from 'node:os'
 import { build } from 'vite'
+import { documentHeaders } from './document-headers.ts'
 
 const prepareOnly = process.argv.includes('--prepare-only')
 if (!prepareOnly) assert.equal(process.env.KENNYOS_LOOPBACK_ONLY, '1', 'Set KENNYOS_LOOPBACK_ONLY=1 before starting browser verification')
@@ -13,8 +14,8 @@ console.log('Release verification output: ' + output)
 
 const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary',
-  '.xml': 'application/xml', '.txt': 'text/plain',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary', '.xml': 'application/xml', '.txt': 'text/plain',
 }
 
 async function serve(directory) {
@@ -25,13 +26,19 @@ async function serve(directory) {
         res.writeHead(405).end()
         return
       }
-      const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname)
-      const file = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname))
+      const parsed = new URL(req.url, 'http://127.0.0.1')
+      const pathname = decodeURIComponent(parsed.pathname)
+      if (pathname === '/skyrift') {
+        res.writeHead(302, { Location: '/skyrift/' + parsed.search }).end()
+        return
+      }
+      const relative = pathname === '/' ? '/index.html' : pathname.endsWith('/') ? pathname + 'index.html' : pathname
+      const file = resolve(root, '.' + relative)
       if (!file.startsWith(root + sep) || !(await stat(file)).isFile()) {
         res.writeHead(404).end()
         return
       }
-      res.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' })
+      res.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store', ...documentHeaders(pathname) })
       res.end(req.method === 'HEAD' ? undefined : await readFile(file))
     } catch {
       if (!res.headersSent) res.writeHead(404)
@@ -96,7 +103,7 @@ async function verify() {
   try {
     // Baseline without app navigation, to distinguish browser activity from page activity.
     await run('release-network-smoke', released.url, true)
-    for (const suite of ['portfolio-smoke', 'desktop-smoke', 'visual-capture']) await run(suite, released.url, true)
+    for (const suite of ['portfolio-smoke', 'desktop-smoke', 'skyrift-smoke', 'skyrift-desktop-smoke', 'visual-capture']) await run(suite, released.url, true)
     diagnostic = await serve(await prepareDiagnostic())
     for (const suite of ['studio-smoke', 'boot-smoke', 'system-smoke', 'city-smoke']) await run(suite, diagnostic.url, false)
   } finally {

@@ -184,6 +184,13 @@ kbd { border: 1px solid #e7d4b870; border-radius: 3px; padding: 2px 4px; color: 
 .inspection-dock p:last-child { margin-bottom: 0; }
 .inspection-row { display: flex; flex-wrap: wrap; gap: 5px; }
 .materials-row, .inspection-dock .atlas-summary { margin-top: 8px; }
+.skyrift-launch { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin-top: 10px; }
+.skyrift-standalone { color: #e1d6c4; font-size: 11px; }
+.skyrift-launch .studio-action { margin: 0; background: #e2b66c; color: #211f1d; }
+.skyrift-launch .studio-action:hover { background: #f8d49a; }
+.skyrift-launch small { color: #e1d6c4; font-size: 11px; }
+.app[data-inspection="skyrift"] .inspection-dock { border-top: 2px solid #e2b66c; }
+.app[data-inspection="skyrift"] h1 { font-style: italic; font-weight: 800; letter-spacing: .04em; }
 .materials-row button { text-transform: capitalize; }
 .inspection-dock button[aria-pressed="true"] { background: #e7d4b8; color: #272420; }
 .pending-entry, .studio-action { display: inline-block; margin-top: 8px; }

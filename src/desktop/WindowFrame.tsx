@@ -19,8 +19,8 @@ function adjust(origin: Rect, area: Area, id: AppWindow['id'], mode: Gesture['mo
   return { ...local, x: start.x, y: start.y }
 }
 
-export function WindowFrame({ window, area, compact, active, order, dispatch, children }: {
-  window: AppWindow; area: Area; compact: boolean; active: boolean; order: number
+export function WindowFrame({ window, area, compact, active, hidden, order, dispatch, children }: {
+  window: AppWindow; area: Area; compact: boolean; active: boolean; hidden?: boolean; order: number
   dispatch: (action: Action) => void; children: ReactNode
 }) {
   const { id, maximized } = window
@@ -77,7 +77,7 @@ export function WindowFrame({ window, area, compact, active, order, dispatch, ch
   return (
     <section
       className={'os-window' + (id === 'about' ? ' about-window' : '')}
-      data-app={id} data-active={active} data-maximized={expanded}
+      data-app={id} data-active={active} data-maximized={expanded} hidden={hidden}
       aria-labelledby={'title-' + id}
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height, zIndex: order + 1 }}
       onPointerDownCapture={() => dispatch({ type: 'focus', id })}

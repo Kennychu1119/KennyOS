@@ -33,6 +33,7 @@ type DesktopProps = {
   returnToStudio?: () => void
   power: ReturnType<typeof usePower>
   blocked: boolean; replayStartup: () => void; onBoot: ReportBoot
+  launchSkyrift: boolean; acknowledgeSkyrift: () => void
 }
 type SessionProps = Omit<DesktopProps, 'visible'> & {
   views: AppViews; changeView: ChangeView
@@ -68,7 +69,7 @@ function Clock({ paused }: { paused: boolean }) {
   </time>
 }
 
-function Session({ state, dispatch, appearance, reduced, fallback, lighting, changeLighting, returnToStudio, blocked, power, replayStartup, terminalEntries, setTerminalEntries, views, changeView }: SessionProps) {
+function Session({ state, dispatch, appearance, reduced, fallback, lighting, changeLighting, returnToStudio, blocked, power, replayStartup, terminalEntries, setTerminalEntries, views, changeView, launchSkyrift, acknowledgeSkyrift }: SessionProps) {
   const { language, setLanguage, t } = useLocale()
   const { windows, preferences } = state
   const [area, setArea] = useState<Area>({ width: 0, height: 0 })
@@ -117,11 +118,15 @@ function Session({ state, dispatch, appearance, reduced, fallback, lighting, cha
         event.preventDefault()
         event.stopPropagation()
         setOverlay(null)
+      } else if (event.key === 'Escape' && active === 'skyrift') {
+        event.preventDefault()
+        event.stopPropagation()
+        dispatch({ type: 'close', id: 'skyrift' })
       }
     }
     window.addEventListener('keydown', shortcuts, true)
     return () => window.removeEventListener('keydown', shortcuts, true)
-  }, [blocked, overlay])
+  }, [blocked, overlay, active, dispatch])
 
   useLayoutEffect(() => {
     if (blocked) return
@@ -146,6 +151,13 @@ function Session({ state, dispatch, appearance, reduced, fallback, lighting, cha
       shell.current?.querySelector<HTMLElement>('.os-system-trigger')?.focus({ preventScroll: true })
     }
   }, [active, overlay, compact, measurable, blocked])
+
+  useLayoutEffect(() => {
+    if (!launchSkyrift || !measurable || blocked || !workspace.current) return
+    const node = workspace.current
+    dispatch({ type: 'open', id: 'skyrift', area: { width: node.clientWidth, height: node.clientHeight } })
+    acknowledgeSkyrift()
+  }, [launchSkyrift, measurable, blocked, dispatch, acknowledgeSkyrift])
 
   function open(id: AppId) {
     returnFocus.current = null
@@ -174,6 +186,8 @@ function Session({ state, dispatch, appearance, reduced, fallback, lighting, cha
   function leave() {
     if (returnToStudio) {
       setOverlay(null)
+      // The desktop session is unmounted in the studio. Keep the game window minimized rather than auto-starting a new match on return.
+      if (windows.some(item => item.id === 'skyrift' && !item.minimized)) dispatch({ type: 'minimize', id: 'skyrift' })
       returnToStudio()
     }
   }
@@ -248,10 +262,12 @@ function Session({ state, dispatch, appearance, reduced, fallback, lighting, cha
           {measurable && appIds.map(id => {
             const order = windows.findIndex(item => item.id === id)
             const item = windows[order]
-            if (!item || item.minimized || (compact && id !== active)) return null
+            if (!item) return null
+            const hidden = item.minimized || (compact && id !== active)
+            if (hidden && id !== 'skyrift') return null
             return (
-              <WindowFrame key={id} window={item} order={order} area={area} compact={compact} active={id === active} dispatch={dispatch}>
-                <ApplicationBody id={id} controls={controls} open={open} terminalEntries={terminalEntries} setTerminalEntries={setTerminalEntries} replayStartup={replayStartup} systemAction={systemAction} leave={returnToStudio ? leave : undefined} views={views} changeView={changeView} />
+              <WindowFrame key={id} window={item} order={order} area={area} compact={compact} active={id === active} hidden={hidden} dispatch={dispatch}>
+                <ApplicationBody id={id} gameActive={id === active && !hidden && !blocked && !overlay} closeGame={() => dispatch({ type: 'close', id: 'skyrift' })} controls={controls} open={open} terminalEntries={terminalEntries} setTerminalEntries={setTerminalEntries} replayStartup={replayStartup} systemAction={systemAction} leave={returnToStudio ? leave : undefined} views={views} changeView={changeView} />
               </WindowFrame>
             )
           })}

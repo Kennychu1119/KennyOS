@@ -74,7 +74,7 @@ const step = (value: number, goal: number, delta: number, immediate: boolean, sp
   immediate || Math.abs(value - goal) < .001 ? goal : THREE.MathUtils.damp(value, goal, speed, delta)
 
 export function createExperiences(
-  { prism, carModel, atlas, optics }: { prism: THREE.Group; carModel: THREE.Group; atlas: THREE.Group; optics: THREE.Group },
+  { prism, carModel, drone, atlas, optics }: { prism: THREE.Group; carModel: THREE.Group; drone: THREE.Group; atlas: THREE.Group; optics: THREE.Group },
   publish: (value: Inspection | null) => void,
   dirtyShadow: () => void,
 ) {
@@ -83,6 +83,8 @@ export function createExperiences(
   const carPosition = carModel.position.clone()
   const prismYaw = prism.rotation.y
   const carYaw = carModel.rotation.y
+  const droneYaw = drone.rotation.y
+  const dronePosition = drone.position.clone()
   const opticsRotation = optics.quaternion.clone()
   const originals = new Map<THREE.Mesh, { material: THREE.Material | THREE.Material[]; castShadow: boolean }>()
   const parts = new Map<THREE.Object3D, { position: THREE.Vector3; offset: THREE.Vector3 }>()
@@ -215,6 +217,8 @@ export function createExperiences(
     prism.rotation.y = prismYaw
     carModel.position.copy(carPosition)
     carModel.rotation.y = carYaw
+    drone.position.copy(dronePosition)
+    drone.rotation.y = droneYaw
     optics.quaternion.copy(opticsRotation)
     state = null
     presence = expansion = angle = desired = velocity = 0
@@ -248,6 +252,10 @@ export function createExperiences(
       for (const [part, data] of parts) part.position.copy(data.position).addScaledVector(data.offset, expansion)
     } else if (state.id === 'atlas') {
       optics.rotateZ(.16 * presence)
+    } else if (state.id === 'skyrift') {
+      drone.rotation.y = droneYaw + angle
+      drone.position.y = dronePosition.y + .065 * presence
+      drone.position.z = dronePosition.z + .13 * presence
     } else if (state.id === 'pitwall') {
       carModel.position.copy(carPosition).addScaledVector(carOffset, presence)
       carModel.rotation.y = carYaw + angle

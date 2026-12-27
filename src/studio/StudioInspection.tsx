@@ -30,8 +30,8 @@ function ProductEntry({ product }: { product: 'pitwall' | 'atlas' }) {
 
 }
 
-export function StudioInspection({ state, lamp, windowOpen, controls, heading }: {
-  state: Inspection; lamp: boolean; windowOpen: boolean; controls: Controls | null; heading: Ref<HTMLHeadingElement>
+export function StudioInspection({ state, lamp, windowOpen, controls, heading, launchSkyrift }: {
+  state: Inspection; lamp: boolean; windowOpen: boolean; controls: Controls | null; heading: Ref<HTMLHeadingElement>; launchSkyrift: () => void
 }) {
   const { language, t } = useLocale()
   const { id, node, branches } = state
@@ -99,11 +99,15 @@ export function StudioInspection({ state, lamp, windowOpen, controls, heading }:
           </div>
         </>
       )}
-      {(id === 'prism' || id === 'pitwall') && (
+      {id === 'skyrift' && <>
+        <p>{t(site.skyrift.en, site.skyrift.zh)}</p>
+        <p>{t('Drag to turn the drone. In the game, aim for its red core.', '拖动旋转无人机。进游戏后，试试瞄准它的红色核心。')}</p>
+      </>}
+      {(id === 'prism' || id === 'pitwall' || id === 'skyrift') && (
         <>
-          <p>{id === 'prism'
+          {id !== 'skyrift' && <p>{id === 'prism'
             ? t("A faceted study in titanium and optical glass. Drag to rotate.", "钛金属与光学玻璃的几何切面研究，拖动即可旋转查看。")
-            : t("A Formula racing strategy simulator. Make tire, pace and pit-stop decisions. Drag the model to inspect it.", "F1 赛事策略模拟器，围绕轮胎选择、配速控制与进站时机推演。拖动即可旋转模型。")}</p>
+            : t("A Formula racing strategy simulator. Make tire, pace and pit-stop decisions. Drag the model to inspect it.", "F1 赛事策略模拟器，围绕轮胎选择、配速控制与进站时机推演。拖动即可旋转模型。")}</p>}
           <div className="inspection-row" role="group" aria-label={t("Model rotation", "模型旋转")}>
             <button type="button" aria-label={t("Rotate left", "向左旋转")} onClick={() => controls?.rotate(-1)}>↶</button>
             <button type="button" aria-label={t("Rotate right", "向右旋转")} onClick={() => controls?.rotate(1)}>↷</button>
@@ -114,7 +118,12 @@ export function StudioInspection({ state, lamp, windowOpen, controls, heading }:
             ? <div className="inspection-row materials-row" role="group" aria-label={t("C-PRISM material", "C-PRISM 材质")}>
                 {finishes.map(finish => <button type="button" key={finish} aria-pressed={state.finish === finish} onClick={() => controls?.chooseFinish(finish)}>{t(finish, finishNames[finish])}</button>)}
               </div>
-            : <ProductEntry product="pitwall" />}
+            : id === 'pitwall' ? <ProductEntry product="pitwall" />
+            : <div className="skyrift-launch">
+                <button type="button" className="studio-action" onClick={launchSkyrift}>{t('Play SKYRIFT', '开始游戏')} ↗</button>
+                <a className="skyrift-standalone" href={site.skyrift.url} target="_blank" rel="noopener noreferrer">{t('Standalone', '独立版')}</a>
+                <small>{t('Mouse + keyboard', '需使用键盘和鼠标')}</small>
+              </div>}
         </>
       )}
       {id === 'atlas' && (

@@ -33,7 +33,7 @@ export function StudioGuide({ visible, fading, mobile, onDismiss }: StudioGuideP
       <p className="studio-guide-title">{t('Everything here is interactive. Explore the studio.', '这里的一切皆可互动，欢迎探索整间工作室。')}</p>
       <p className="studio-guide-hint">
         {mobile
-          ? t('Tap objects to interact. Drag to look around.', '点击物件即可互动，拖动可环顾房间。')
+          ? t('Try the drone above the monitor, or drag to look around.', '试试点一下显示器上方的无人机，也可以拖动环顾房间。')
           : t('Click objects to interact. Drag to look around.', '点击物件即可互动，拖动可环顾房间。')}
       </p>
       <div className="studio-guide-foot">

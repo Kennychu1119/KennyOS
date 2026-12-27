@@ -5,18 +5,32 @@
 [functions]
   directory = "netlify/functions"
 
+# Common protections apply to every static response. Document framing policies
+# are explicitly separated to avoid conflicting CSP or X-Frame-Options headers.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
-    X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 
 [[headers]]
   for = "/"
   [headers.values]
     Cache-Control = "no-cache"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'self' https://skyrift.kennyos.com; frame-ancestors 'none'; form-action 'none'"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'self' https://skyrift.kennyos.com; frame-ancestors 'none'; form-action 'none'"
+
+[[headers]]
+  for = "/skyrift/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; frame-ancestors 'self'; form-action 'none'"
 
 [[headers]]
   for = "/assets/*"

@@ -18,6 +18,7 @@ export function studioPose(aspect: number): Pose {
 const inspectionFraming: Record<InspectionId, { from: [number, number, number]; at: [number, number, number] }> = {
   prism: { from: [3.58, 1.89, 2.20], at: [2.64, 1.65, .55] },
   pitwall: { from: [4.17, 2.26, .36], at: [3.41, 1.85, -1.45] },
+  skyrift: { from: [1.04, 3.55, -.40], at: [1.49, 3.00, -1.83] },
   atlas: { from: [-2.46, 1.94, .70], at: [-2.18, 1.65, -1.50] },
   lamp: { from: [-1.47, 1.92, 1.78], at: [-.69, 1.60, .02] },
   keyboard: { from: [1.04, 2.27, 1.48], at: [.91, 1.23, .68] },
@@ -36,7 +37,8 @@ export function inspectionPose(id: InspectionId, aspect: number): Pose {
   const portraitScale = portrait > 0 && id !== 'gallery' && id !== 'artwork'
     ? Math.min(1.56, Math.max(scale, .70 / aspect))
     : scale
-  const framingScale = id === 'keyboard' ? Math.max(scale, .65 / aspect) : portraitScale
+  const framingScale = id === 'keyboard' ? Math.max(scale, .65 / aspect)
+    : id === 'skyrift' ? MathUtils.clamp(1.04 / aspect, 1, 1.27) : portraitScale
   if (portrait > 0 && id !== 'gallery' && id !== 'artwork') {
     target.y -= (id === 'keyboard' ? .14 : .18) * portrait
   }

@@ -4,6 +4,7 @@ import { createStudioAssets } from './assets'
 import { createContactShadows } from './contact'
 import { createExterior } from './exterior'
 import { createGitHubBeacon } from './githubBeacon'
+import { createSkyriftExhibit } from './skyrift'
 import { createLighting } from './lighting'
 import type { StudioLighting } from './lighting'
 import { createMaterials } from './materials'
@@ -21,6 +22,7 @@ export function createStudioScene() {
   const { screen, monitor, lamp, keyboard, keyGroups, powerLight } = createWorkstation(scene, model, materials)
   const { prism, prismFallback, atlas, optics, car, carModel, carMarker } = createStudioObjects(scene, model, materials)
   const { beacon, setBeaconFocus } = createGitHubBeacon(scene, model, materials)
+  const { exhibit, drone } = createSkyriftExhibit(scene, model, materials)
   createContactShadows(scene, model)
   const lighting = createLighting(scene, materials)
   const assets = createStudioAssets(prism, prismFallback, materials.wood, lighting.setEnvironment)
@@ -51,7 +53,8 @@ export function createStudioScene() {
 
   return {
     scene, screen, monitor, glazing, powerLight, setLighting, animateLighting, moveExteriorTraffic: exterior.moveTraffic, loadAssets, cancelAssets: () => { artworkLifetime.abort(); assets.dispose() },
-    roots: { monitor: [screen, monitor], lamp: [lamp], keyboard: [keyboard], prism: [prism], pitwall: [car], atlas: [atlas], window: [glazing], artwork: [artworkFrame], gallery: [gallery], github: [beacon] },
+    roots: { monitor: [screen, monitor], lamp: [lamp], keyboard: [keyboard], prism: [prism], pitwall: [car], atlas: [atlas], window: [glazing], artwork: [artworkFrame], gallery: [gallery], github: [beacon], skyrift: [exhibit] },
+    drone,
     setBeaconFocus,
     prism, atlas, optics, carModel, carMarker, keyGroups,
     toggleLamp: lighting.toggleLamp, lampOn: lighting.lampOn,

@@ -5,7 +5,7 @@ import { usePower } from './desktop/power'
 import { Desktop } from './desktop/Desktop'
 import { BootConsole } from './boot/BootConsole'
 import { useBoot } from './boot/useBoot'
-import { desktopReducer, readDesktop, saveDesktop } from './desktop/state'
+import { activeWindow, desktopReducer, readDesktop, saveDesktop } from './desktop/state'
 import type { ScreenAppearance } from './identity/wallpaper'
 import { Mark } from './identity/Mark'
 import type { CameraState } from './studio/camera'
@@ -55,6 +55,8 @@ export default function App() {
   const focusAfterBoot = useRef<HTMLElement | null>(null)
   const wasBooting = useRef(true)
   const [manualDesktop, setManualDesktop] = useState(false)
+  const [pendingGame, setPendingGame] = useState(false)
+  const acknowledgeGame = useCallback(() => setPendingGame(false), [])
   const [state, setState] = useState<CameraState>('arriving')
   const [hover, setHover] = useState<Hover | null>(null)
   const [inspection, setInspection] = useState<Inspection | null>(null)
@@ -141,6 +143,12 @@ export default function App() {
 
   const power = usePower(bootActive, reduced, replayStartup)
   const sleeping = power.state === 'sleeping'
+  const gameActive = (direct || inMonitor) && !bootActive && power.lit && activeWindow(desktop.windows)?.id === 'skyrift'
+  useLayoutEffect(() => {
+    audio.game(gameActive)
+    engine.current?.setGameActive(gameActive)
+    return () => { audio.game(false); engine.current?.setGameActive(false) }
+  }, [audio, gameActive])
   const previousPower = useRef(power.state)
   useLayoutEffect(() => {
     audio.scene(direct || inMonitor, !direct && !inMonitor && !bootActive && power.lit)
@@ -258,19 +266,31 @@ export default function App() {
     }
   }, [audio, direct, report])
 
+  const backToStudio = useCallback(() => {
+    setPendingGame(false)
+    if (canReturn) setManualDesktop(false)
+    else engine.current?.back()
+  }, [canReturn])
+
+  // Reuse the validated inspection return and monitor approach instead of
+  // interpolating through the monitor housing from the high shelf.
+  useLayoutEffect(() => {
+    if (pendingGame && !direct && !bootActive && state === 'studio') engine.current?.open()
+  }, [pendingGame, direct, bootActive, state])
+
   useEffect(() => {
     if (bootActive || (direct && !canReturn)) return
     function escape(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented) return
-      if (canReturn) setManualDesktop(false)
+      if (canReturn) backToStudio()
       else if (menu.current?.open) {
         menu.current.open = false
         menu.current.querySelector('summary')?.focus()
-      } else engine.current?.back()
+      } else backToStudio()
     }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
-  }, [bootActive, canReturn, direct])
+  }, [bootActive, canReturn, direct, backToStudio])
 
   useEffect(() => {
     if (bootActive || direct) return
@@ -291,12 +311,19 @@ export default function App() {
   }
 
   function openDirect() {
+    setPendingGame(false)
     dismissGuide(true)
     restoreEntryFocus.current = true
     setHover(null)
     setExploring(false)
     setState('arriving')
     setManualDesktop(true)
+  }
+
+  function launchGameFromBooth() {
+    if (pendingGame || state !== 'inspection' || inspection?.id !== 'skyrift') return
+    setPendingGame(true)
+    engine.current?.back()
   }
 
   function activate(id: ObjectId) {
@@ -352,8 +379,8 @@ export default function App() {
           <StudioGuide visible={guideVisible} fading={guideFading} mobile={mobile} onDismiss={() => dismissGuide()} />
           </div>
           {hover && <span aria-hidden="true" className="object-hint" style={{ left: Math.min(hover.x + 14, window.innerWidth - 166), top: Math.min(hover.y + 14, window.innerHeight - 45) }}>{hover.node ? atlasNode(hover.node, language).name : hover.object === 'lamp' ? t(hover.label, lamp ? '台灯 · 关闭' : '台灯 · 开启') : hover.object ? objectName(hover.object, language) : hover.label}</span>}
-          {showBack && <button className="exit" type="button" onClick={() => engine.current?.back()}>← {t("Back to Studio", "返回工作室")} <kbd>Esc</kbd></button>}
-          {state === 'inspection' && inspection && <StudioInspection state={inspection} lamp={lamp} windowOpen={windowOpen} controls={{
+          {(showBack || (pendingGame && state === 'returning')) && <button className="exit" type="button" onClick={backToStudio}>← {t("Back to Studio", "返回工作室")} <kbd>Esc</kbd></button>}
+          {state === 'inspection' && inspection && <StudioInspection state={inspection} lamp={lamp} windowOpen={windowOpen} launchSkyrift={launchGameFromBooth} controls={{
             rotate: direction => engine.current?.rotate(direction),
             chooseFinish: finish => engine.current?.chooseFinish(finish),
             toggleExplosion: () => engine.current?.toggleExplosion(),
@@ -378,7 +405,7 @@ export default function App() {
             <div className="studio-entry-toast" data-phase={entryBanner} role="status" aria-live="polite">
               <span className="studio-entry-dot" aria-hidden="true" />
               <div>
-                <strong>Everything touchable</strong>
+                <strong>{t('Everything here is interactive.', '这里的一切都可以互动。')}</strong>
                 <span>{t('Tap or click objects to interact.', '轻触或点击室内物件，即可直接互动。')}</span>
               </div>
             </div>
@@ -388,8 +415,8 @@ export default function App() {
       <div className={direct || (mobile && inMonitor) ? 'desktop-layer direct' : 'desktop-layer'} ref={layer} hidden={!direct && !inMonitor} inert={!direct && !inMonitor}>
         <Desktop state={desktop} dispatch={desktopDispatch} appearance={appearance} reduced={reduced}
           visible={direct || inMonitor} fallback={!!failure} lighting={lighting} changeLighting={chooseLighting}
-          blocked={bootActive || !power.lit} power={power} replayStartup={replayStartup} onBoot={report}
-          returnToStudio={canReturn ? () => setManualDesktop(false) : inMonitor && !direct ? () => engine.current?.back() : undefined}
+          blocked={bootActive || !power.lit} launchSkyrift={pendingGame} acknowledgeSkyrift={acknowledgeGame} power={power} replayStartup={replayStartup} onBoot={report}
+          returnToStudio={canReturn || (inMonitor && !direct) ? backToStudio : undefined}
         />
       </div>
     </main>

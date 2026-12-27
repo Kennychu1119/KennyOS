@@ -7,6 +7,7 @@ const strokes = {
   document: 'M6 3h8l4 4v14H6zM14 3v5h4M9 13h6m-6 4h5',
   pitwall: 'M3 15l4-4h4l3-4h5v4h2v4h-3m-7 0h3m-8 2a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm8 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z',
   atlas: 'M12 4l8 4v8l-8 4-8-4V8zm0 0v16M4 8l8 5 8-5M4 16l8-3 8 3',
+  skyrift: 'M3 6h5l7 12h-5L3 6zm7 0h4l5 8-2 4-7-12zm6 0h5l-2.5 5L16 6z',
   lab: 'M10 4h4m-3 0v6l-5 7a2 2 0 0 0 1.7 3h8.6a2 2 0 0 0 1.7-3l-5-7V4m-4 10h6',
   files: 'M4 8h6l2 3h8v8H4zm0 0V5h7l2 3h6v3',
   terminal: 'M4 6h16v12H4zm3 3 3 3-3 3m6 0h4',

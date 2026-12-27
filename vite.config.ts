@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import type { HtmlTagDescriptor, Plugin } from 'vite'
 import { site } from './src/site.ts'
+import { documentHeaders } from './tools/document-headers.ts'
 
 function productionMetadata(): Plugin {
   const title = site.name + ' — ' + site.tagline
@@ -35,8 +36,38 @@ function productionMetadata(): Plugin {
   }
 }
 
+function skyriftRouting(): Plugin {
+  const middleware = (req: { url?: string }, res: { statusCode: number; setHeader: (k: string, v: string) => void; end: () => void }, next: () => void) => {
+    if (!req.url) return next()
+    const q = req.url.indexOf('?')
+    const pathname = q >= 0 ? req.url.slice(0, q) : req.url
+    const search = q >= 0 ? req.url.slice(q) : ''
+    if (pathname === '/skyrift') {
+      res.statusCode = 302
+      res.setHeader('Location', '/skyrift/' + search)
+      res.end()
+      return
+    }
+    if (pathname === '/skyrift/') {
+      req.url = '/skyrift/index.html' + search
+    }
+    next()
+  }
+  return {
+    name: 'kennyos-skyrift-routing',
+    configureServer(server) { server.middlewares.use(middleware) },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
+        for (const [key, value] of Object.entries(documentHeaders(pathname))) res.setHeader(key, value)
+        middleware(req, res, next)
+      })
+    },
+  }
+}
+
 export default defineConfig({
   devtools: { enabled: false },
-  plugins: [react(), productionMetadata()],
+  plugins: [react(), productionMetadata(), skyriftRouting()],
   server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/private-audio.local/**', '**/gallery/**'] } },
 })

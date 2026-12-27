@@ -60,6 +60,10 @@ Blender authoring requires a local Blender 4.5 LTS or newer executable that can 
 
 The night recommendation is a neutral reflection pass. Keep the preset's warm task lamp and cool backdrop. Confirm the grade and reflection exposure before adopting either optional file.
 
+## SKYRIFT
+
+The current official SKYRIFT release is independently hosted at https://skyrift.kennyos.com/. Kenny's previously imported backup snapshot runs on the same origin at `/skyrift/` (`/skyrift/index.html`). Run `node tools/import-skyrift.mjs path/to/SKYRIFT.html` from the project root to regenerate `public/skyrift/`. The importer separates scripts, styles, WebP textures and Barlow fonts for the existing same-origin policy, synchronizes bilingual UI and navigation back to KennyOS, and preserves the game's credits and license notices. The studio loads only a scale model based on the game's quadrotor, with stationary blades for the display. The importer also maintains the same-origin desktop bridge and compact game layout; the desktop can lazily load this backup export using `/skyrift/index.html?embedded=1`. The public online version is loaded from its own deployment, with no mirrored current release. The old backup is shared by its own standalone and native routes.
+
 ## Development gallery
 
 The owner supplied the two development photographs of PITWALL and Atlas Research for the left wall. The 1280 × 960 JPEG exports in `src/assets/` retain the original framing and omit EXIF and location data. KennyOS draws the English captions on separate 3D surfaces below the photographs.

@@ -5,7 +5,7 @@ import { useLocale } from '../locale/context'
 import { appName } from '../locale/labels'
 import type { AppId } from './registry'
 
-const desktopShortcuts = ['showcase', 'intelligence', 'pitwall', 'atlas', 'files', 'terminal', 'lab'] as const
+const desktopShortcuts = ['showcase', 'intelligence', 'pitwall', 'atlas', 'skyrift', 'files', 'terminal', 'lab'] as const
 
 export function Workspace({ open, active, layout }: { open: (id: AppId) => void; active?: AppId; layout: 'grid' | 'column' }) {
   const { language, t } = useLocale()

@@ -81,7 +81,7 @@ try {
   await aligned()
   await compareWallpaper()
   assert.ok(await js("Math.abs(Date.now()-Date.parse(document.querySelector('.os-clock').dateTime))<65000"))
-  assert.equal(await js("document.querySelectorAll('.dock button').length"), 9)
+  assert.deepEqual(await js("[...document.querySelectorAll('.dock button')].map(button => button.dataset.app)"), ['intelligence', 'about', 'pitwall', 'atlas', 'skyrift', 'lab', 'files', 'terminal', 'github', 'contact', 'settings'])
   assert.equal(await js("document.querySelectorAll('canvas').length"), 1)
   const dockAbout = await center(dockSelector('about'))
   await move(...dockAbout)

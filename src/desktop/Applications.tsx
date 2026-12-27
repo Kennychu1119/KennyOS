@@ -6,6 +6,7 @@ import { Mark } from '../identity/Mark'
 import { Icon } from './Icons'
 import { Files, Lab, Project } from './Portfolio'
 import { Showcase } from './Showcase'
+import { SkyriftGame } from './SkyriftGame'
 import type { AppViews, ChangeView } from './views'
 import type { PowerAction } from './power'
 import { Terminal } from './Terminal'
@@ -15,14 +16,15 @@ import type { PreferenceProps } from './Preferences'
 import { appLink, apps, desktopContent } from './registry'
 import type { AppId } from './registry'
 
-export function ApplicationBody({ id, controls, open, terminalEntries, setTerminalEntries, replayStartup, systemAction, leave, views, changeView }: {
-  id: AppId; controls: PreferenceProps; open: (id: AppId) => void
+export function ApplicationBody({ id, gameActive, closeGame, controls, open, terminalEntries, setTerminalEntries, replayStartup, systemAction, leave, views, changeView }: {
+  id: AppId; gameActive: boolean; closeGame: () => void; controls: PreferenceProps; open: (id: AppId) => void
   replayStartup: () => void
   systemAction: (action: PowerAction) => void; leave?: () => void
   views: AppViews; changeView: ChangeView
   terminalEntries: TerminalEntry[]; setTerminalEntries: (entries: TerminalEntry[]) => void
 }) {
   const { language, t } = useLocale()
+  if (id === 'skyrift') return <SkyriftGame active={gameActive} close={closeGame} />
   if (id === 'intelligence') return <Intelligence />
   if (id === 'showcase') return <Showcase open={open} section={views.showcase} select={section => changeView('showcase', section)} />
   if (id === 'pitwall' || id === 'atlas') return <Project id={id} open={open} views={views} changeView={changeView} />

@@ -260,6 +260,8 @@
 .os-window-actions svg { width: 14px; height: 14px; }
 .os-window-actions button:hover, .os-panel header button:hover { background: var(--os-hover); }
 .os-window-actions .os-close:hover { background: #a43a2d22; }
+.os-window[hidden] { display: none; }
+.os-window[data-app="skyrift"] .os-window-content { overflow: hidden; }
 .os-window-content { min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain; }
 .os-resize {
   position: absolute; bottom: 0; right: 0; width: 23px; height: 23px;
@@ -299,7 +301,7 @@
 .app[data-mobile="true"] .os-window-actions button { width: 44px; height: 40px; }
 .app[data-mobile="true"] .os-menu button { min-height: 36px; }
 .dock button {
-  width: clamp(27px, 8.6cqw, 46px); height: clamp(38px, 11cqw, 51px);
+  width: clamp(25px, 7.3cqw, 46px); height: clamp(38px, 11cqw, 51px);
   position: relative; padding: 2px 1px 9px; border: 1px solid transparent;
   background: transparent; color: var(--os-ink); border-radius: 6px;
   display: grid; place-items: center;
@@ -476,6 +478,7 @@
 /* App accents shared by the Dock, desktop shortcuts and project tooling. */
 .app-glyph[data-icon="showcase"] { background: #dae2df; color: #284e47; border-radius: 6px 10px 6px 6px; }
 .app-glyph[data-icon="pitwall"] { background: #293326; color: #d1eb87; border-radius: 5px; }
+.app-glyph[data-icon="skyrift"] { background: #242829; color: #f0be72; border-radius: 7px; }
 .app-glyph[data-icon="atlas"] { background: #29464f; color: #c8ecf0; border-radius: 11px; }
 .app-glyph[data-icon="files"] { background: #e9dab9; color: #624d25; border-radius: 6px 6px 9px 9px; }
 .app-glyph[data-icon="terminal"] { background: #202829; color: #d9e4cd; border-radius: 4px; }

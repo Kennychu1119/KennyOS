@@ -21,6 +21,7 @@ export const apps = {
   about: { name: 'About', kind: 'about', category: 'System', description: 'The story behind the workstation.', size: [470, 350], min: [330, 250] },
   pitwall: { name: 'PITWALL', kind: 'project', category: 'Project', description: 'A Formula racing strategy simulator built around tire, pace and pit-stop decisions.', size: [555, 456], min: [310, 215] },
   atlas: { name: 'Atlas Research', kind: 'project', category: 'Project', description: 'An interactive research workspace that connects questions, evidence and ideas.', size: [555, 456], min: [310, 215] },
+  skyrift: { name: 'SKYRIFT', kind: 'project', category: 'Game', description: 'A high-mobility browser FPS with wall runs, grappling and drone combat.', size: [900, 620], min: [420, 420] },
   lab: { name: 'Lab', kind: 'utility', category: 'Workspace', description: 'A space for experiments and work in progress.', size: [485, 357], min: [300, 210] },
   files: { name: 'Files', kind: 'utility', category: 'Utility', description: 'Read notes published to the KennyOS workspace.', size: [555, 360], min: [300, 212] },
   terminal: { name: 'Terminal', kind: 'utility', category: 'Utility', description: 'Open applications using workspace commands.', size: [473, 305], min: [310, 210] },

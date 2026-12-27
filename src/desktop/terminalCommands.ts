@@ -44,7 +44,7 @@ const commands = {
   about: noArgs('about', (_arg, _controls, language) => ({ text: site.name + ' ' + site.version + ' · ' + translate(language, site.tagline + '. ', '交互式数字工作室。') + desktopAbout(language) })),
   links: noArgs('links', (_arg, _controls, language) => ({
     text: translate(language, 'Official destinations', '官方链接'),
-    links: [[site.name, site.url], [apps.pitwall.name, site.links.pitwall], [apps.atlas.name, site.links.atlas],
+    links: [[site.name, site.url], [apps.pitwall.name, site.links.pitwall], [apps.atlas.name, site.links.atlas], [apps.skyrift.name, site.skyrift.url],
       [apps.github.name, site.links.github], [site.links.contact.slice(7), site.links.contact]],
   })),
   open: {

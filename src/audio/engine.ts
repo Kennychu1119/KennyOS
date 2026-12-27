@@ -12,6 +12,7 @@ type Snapshot = {
 type Mixer = ReturnType<typeof createMixer>
 const defaultVolume = .42
 const desktopLevel = .7
+const gameLevel = .38
 const minimumDuck = .83
 
 function smooth(param: AudioParam, value: number, ctx: AudioContext, seconds = .08) {
@@ -132,6 +133,7 @@ export function createAudioEngine(url: string | undefined, createContext = () =>
   let arrived = false
   let firstPlay = true
   let desktop = false
+  let gaming = false
   let room = false
   let flyby = 0
   let windowOpen = false
@@ -185,7 +187,7 @@ export function createAudioEngine(url: string | undefined, createContext = () =>
 
   function fieldLevels() {
     if (!ctx || !mixer) return
-    smooth(mixer.mix.gain, (desktop ? desktopLevel : 1) * (1 - flyby * (1 - minimumDuck)), ctx, .15)
+    smooth(mixer.mix.gain, (desktop ? desktopLevel : 1) * (gaming ? gameLevel : 1) * (1 - flyby * (1 - minimumDuck)), ctx, .15)
 
   }
 
@@ -212,22 +214,6 @@ export function createAudioEngine(url: string | undefined, createContext = () =>
         const bytes = await response.arrayBuffer()
         if (request.signal.aborted) return
         preloadedBytes = bytes
-        // Decode ahead of the user gesture when OfflineAudioContext is available so playback starts immediately on tap.
-        if (typeof OfflineAudioContext !== 'undefined') {
-          try {
-            const decoder = new OfflineAudioContext(2, 1, 44_100)
-            const buffer = await decoder.decodeAudioData(bytes.slice(0))
-            if (request.signal.aborted) return
-            wrapAt = prepareLoop(buffer)
-            track = buffer
-            preloadedBytes = undefined
-            update({ status: 'ready', duration: buffer.duration })
-            reconcile()
-            return
-          } catch {
-            // Fall back to decoding with the live AudioContext upon unlock.
-          }
-        }
         update({ status: 'ready' })
       } catch {
         if (!request.signal.aborted) update({ status: 'unavailable', requested: false })
@@ -345,6 +331,11 @@ export function createAudioEngine(url: string | undefined, createContext = () =>
       reconcile()
     },
     arrive() { arrived = true; reconcile() },
+    game(active: boolean) {
+      if (gaming === active) return
+      gaming = active
+      fieldLevels()
+    },
     scene(inDesktop: boolean, inRoom: boolean) {
       if (desktop === inDesktop && room === inRoom) return
       desktop = inDesktop

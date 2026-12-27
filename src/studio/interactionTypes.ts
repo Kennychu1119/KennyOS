@@ -1,6 +1,7 @@
 export const studioObjects = {
   monitor: 'Monitor',
   pitwall: 'PITWALL',
+  skyrift: 'SKYRIFT',
   prism: 'C-PRISM',
   atlas: 'Atlas Research',
   lamp: 'Desk lamp',
@@ -18,7 +19,7 @@ export const developmentCaptions = [
 
 export type ObjectId = keyof typeof studioObjects
 export type InspectionId = Exclude<ObjectId, 'monitor'>
-export const studioCueIds = ['prism', 'atlas', 'github', 'lamp', 'keyboard', 'artwork', 'gallery'] as const
+export const studioCueIds = ['prism', 'atlas', 'github', 'lamp', 'keyboard', 'artwork', 'gallery', 'skyrift'] as const
 export type StudioCueId = typeof studioCueIds[number]
 
 const guideStorageKey = 'kennyos.studio.guide.v1'

@@ -84,7 +84,7 @@ async function touch(x,y) {
 function objectState(id) {
   return read(id => {
     const { studio } = window.__kennyStudio
-    const object = id === 'pitwall' ? studio.carModel : studio.prism
+    const object = id === 'pitwall' ? studio.carModel : id === 'skyrift' ? studio.drone : studio.prism
     const parts = []
     object.traverse(node => {
       if (node.name.startsWith('prism-')) parts.push([node.name, ...node.position.toArray()])
@@ -126,6 +126,20 @@ try {
   console.log('Overview render:', await stats())
   const originalPrism = await objectState('prism')
   const originalCar = await objectState('pitwall')
+  const originalDrone = await objectState('skyrift')
+  await move(...await physicalTarget('skyrift'))
+  await waitFor("document.querySelector('.object-hint')?.textContent === 'SKYRIFT'")
+  await enter('skyrift', 2)
+  const launch = "document.querySelector('.skyrift-launch a')"
+  assert.equal(await js(launch + '.href'), 'https://skyrift.kennyos.com/')
+  assert.equal(await js(launch + '.target'), '_blank')
+  assert.ok(await js("document.querySelector('.skyrift-launch button')?.textContent.includes('Play SKYRIFT')"))
+  await screenshot('skyrift-inspection')
+  await drag([600,403],[760,412])
+  await waitFor('Math.abs(' + probe + 'studio.drone.rotation.y - ' + originalDrone.rotation[1] + ') > .30')
+  await back()
+  assert.deepEqual(await objectState('skyrift'), originalDrone)
+  console.log('PASS: SKYRIFT hover, inspection, game link, rotation and restoration')
   await move(...await physicalTarget('prism'))
   await waitFor("document.querySelector('.object-hint')?.textContent === 'C-PRISM'")
 

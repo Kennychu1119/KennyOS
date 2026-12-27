@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKYRIFT · 凌空突袭</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="./game.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="mark" viewBox="0 0 58 40"><path fill="currentColor" stroke="none" d="M0 2H13L31 38H18ZM19 2H32L44 26L37.5 39ZM38 2H51L57 14L50.5 27Z"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="m9.6 2-.5 2.4-2.3 1.3-2.4-.6L2 9.2l1.9 1.7v2.4L2 15l2.4 4 2.4-.6 2.3 1.3.5 2.3h4.8l.5-2.3 2.3-1.3 2.4.6 2.4-4-1.9-1.7v-2.4L22 9.2l-2.4-4.1-2.4.6-2.3-1.3-.5-2.4Z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
+<symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.4"/><path d="M12 6V2M9 2h6m4 6 2-2M12 10v5"/></symbol>
+<symbol id="chev" viewBox="0 0 28 24"><path stroke-width="3.1" d="m4 4 8 8-8 8m10-16 8 8-8 8"/></symbol>
+<symbol id="trophy" viewBox="0 0 24 24"><path d="M6.5 3h11v5c0 5-3 8-5.5 8s-5.5-3-5.5-8Zm0 2H2v1c0 4 2 6 5 6m11-7h4v1c0 4-2 6-5 6m-5 4v5m-4 0h8"/></symbol>
+<symbol id="keyboard" viewBox="0 0 26 24"><rect x="1.3" y="4.8" width="23.4" height="14.4" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1m3 0h.1M5 12.4h1m3 0h1m3 0h1m3 0h1m3 0h.1M9 16h8"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+<symbol id="hook" viewBox="0 0 24 24"><path d="M3 21 17 7m-8 3L20 3l-1 12-4-6zM6 13l5 5"/></symbol>
+<symbol id="dash" viewBox="0 0 24 24"><path d="m10 5 6 7-6 7m6-14 6 7-6 7M2 9h6M1 13h9m-7 4h4"/></symbol>
+<symbol id="health" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z"/></symbol>
+</defs>
+</svg>
+<canvas id="world"></canvas>
+<div id="loading"><svg><use href="#mark"/></svg><span id="loadingText">正在进入云港</span></div>
+<div id="menu" hidden>
+  <div id="cover"></div>
+  <header>
+    <div class="headerLeft"><a id="backKenny" class="backKenny" href="/">← <span>KennyOS</span></a><div class="brand"><svg><use href="#mark"/></svg><span class="brandText">凌空突袭</span></div></div>
+    <nav>
+      <button id="langBtn" class="icon langBtn" type="button" title="Switch to English" aria-label="Switch to English">EN</button>
+      <button id="audio" class="icon" title="音效" aria-label="音效"><svg><use href="#sound"/></svg></button>
+      <button id="fullBtn" class="icon" title="切换全屏" aria-label="切换全屏"><svg><use href="#full"/></svg></button>
+      <button id="prefs" class="icon" title="设置" aria-label="设置"><svg><use href="#settings"/></svg></button>
+    </nav>
+  </header>
+  <main id="home">
+    <h1 aria-label="SKYRIFT">
+      <svg viewBox="0 0 616 154" aria-hidden="true">
+        <filter id="wear" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="3" seed="77" result="noise"/>
+          <feColorMatrix in="noise" type="matrix" values="0 0 0 0 .93  0 0 0 0 .92  0 0 0 0 .875  0 0 0 -3 2.85"/>
+          <feComposite in2="SourceGraphic" operator="in"/>
+        </filter>
+        <text y="147" x="0" textLength="612" lengthAdjust="spacingAndGlyphs" filter="url(#wear)">SKYRIFT</text>
+      </svg>
+    </h1>
+    <div class="match"><span><svg><use href="#pin"/></svg><dfn id="matchMap">云港 07</dfn></span><i></i><span><svg><use href="#target"/></svg><dfn id="matchMode">无人机歼灭战</dfn></span><i></i><span><svg><use href="#time"/></svg><b>02:00</b></span></div>
+    <div class="choices">
+      <button class="primary" id="start"><span>开始挑战</span><svg><use href="#chev"/></svg></button>
+      <button class="secondary" id="train"><span>自由训练</span><svg><use href="#target"/></svg></button>
+    </div>
+  </main>
+  <main id="pause" hidden>
+    <div class="kicker" id="pauseMode"></div>
+    <h2>行动暂停</h2>
+    <div class="choices">
+      <button class="primary" id="resume"><span>继续行动</span><svg><use href="#chev"/></svg></button>
+      <button class="secondary" id="restart">重新开始</button>
+      <button class="link" data-exit>返回主菜单</button>
+      <a class="link" data-kenny href="/">返回 KennyOS</a>
+    </div>
+  </main>
+  <main id="result" hidden>
+    <div class="kicker" id="record">云港 07　/　无人机歼灭战</div>
+    <h2>挑战结束</h2>
+    <div class="stats" id="summary"></div>
+    <div class="choices">
+      <button class="primary" id="again"><span>再来一局</span><svg><use href="#chev"/></svg></button>
+      <button class="secondary" data-exit>返回主菜单</button>
+      <a class="link" data-kenny href="/">返回 KennyOS</a>
+    </div>
+  </main>
+  <footer>
+    <button class="link" id="help"><svg><use href="#keyboard"/></svg><span>操作指南</span></button>
+    <i></i><div class="best"><svg><use href="#trophy"/></svg><span id="bestLabel">最高得分</span> <strong id="best">0</strong></div>
+  </footer>
+</div>
+<dialog id="guide">
+  <div class="dialogTitle"><h3>操作指南</h3><button class="icon" data-close aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+  <p id="guideLead">瞄准无人机中央的红色核心可造成额外伤害。自由训练中可射击橙色翻倒靶，练习点射和压枪。</p>
+  <div class="keys">
+    <div><kbd>W A S D</kbd>移动 · 自动奔跑</div><div><kbd>鼠标左键</kbd>步枪连射 · 手枪点射</div>
+    <div><kbd>1 / 2</kbd>步枪 / 手枪 · 滚轮切换</div><div><kbd>F</kbd>检视 · 长按停留</div>
+    <div><kbd>空格</kbd>跳跃 · 二段跳</div><div><kbd>鼠标右键</kbd>按住开镜瞄准</div>
+    <div><kbd>Shift</kbd>向移动方向冲刺</div><div><kbd>R</kbd>换弹</div>
+    <div><kbd>E / 中键</kbd>按住发射抓钩</div><div><kbd>C / Ctrl</kbd>滑铲 · 空中快速下坠</div>
+    <div><kbd>贴墙跳</kbd>跑墙 · 攀墙</div><div><kbd>Esc</kbd>暂停</div>
+  </div>
+  <p id="guideJump"><em>飞跃</em>　瞄准屋顶边缘，准星变金时按住 E 直达屋顶，提前松手保留惯性。踩上橙色箭头板可以弹射升空。</p>
+  <p id="guideWall"><em>蹬墙</em>　贴墙起跳，沿墙前进可跑墙，正对墙面按住 W 可向上攀跑。再按空格向外蹬跳，靠近屋檐会自动翻越。</p>
+</dialog>
+<dialog id="options">
+  <div class="dialogTitle"><h3>游戏设置</h3><button class="icon" data-close aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+  <label><span id="lblSens">鼠标灵敏度 </span><output id="sensVal"></output><input id="sens" type="range" min="20" max="220" step="5"></label>
+  <label><span id="lblFov">视野角度 </span><output id="fovVal"></output><input id="fov" type="range" min="64" max="96" step="2"></label>
+  <label><span id="lblVol">音效音量 </span><output id="volVal"></output><input id="vol" type="range" min="0" max="100" step="5"></label>
+  <label><span id="lblQuality">画质</span><select id="quality"><option value="low">流畅</option><option value="high">高清</option></select></label>
+</dialog>
+<div id="hud" hidden>
+  <div id="topBar"><div id="points">0</div><div id="timer">02:00</div><div id="kills">0</div></div>
+  <div id="heading"><div id="cardinals"></div><b id="bearing">000</b></div>
+  <div id="pauseHint"><kbd>Esc</kbd> 暂停</div>
+  <div id="reticle"><div></div><div></div><div></div><div></div><s></s></div>
+  <div id="hit"></div>
+  <div id="direction" hidden></div>
+  <div id="incoming" hidden></div>
+  <div id="feed"></div><div id="hint"></div>
+  <div id="damage"></div><div id="respawn" hidden></div>
+  <div id="healthBox"><svg><use href="#health"/></svg><b id="hp">100</b><div class="bar"><div id="hpFill"></div></div></div>
+  <div id="ammoBox">
+    <svg id="gunShape" viewBox="0 0 180 60" fill="currentColor" aria-hidden="true">
+      <path class="rifle" fill-rule="evenodd" d="M1 19h26v2h8v-4h5v-3h12l-1-3h5v4h18l2-3h4v-6h3v5h12v3h8V9l3-5h14l2 3v7h10v1h5v2h8l4-3h27l3 5v22h-5l-3-3-22-6v-5h-13l-3 4h-6l-5 7 5 13h-11l-4-14H98l-4 2-5 16-14-4 8-18H71v-2H35v-4h-7v2H1ZM99 30l-1 5h13v-5Zm10-23-2 6h11V7Z"/>
+      <path class="side" transform="translate(67 0)" fill-rule="evenodd" d="M5 9h4V6h3v3h52V6h5v3h4l3 6v9h-6l-4 4 3 23 2 3v2H49l-3-19H32l-7-7H8v-7H5Zm25 16 5 9h11l3-9Z"/>
+    </svg>
+    <div class="gunName"><small id="activeGun">VX-30</small><em id="mode">全自动</em></div>
+    <b id="ammo">30</b><span id="capacity">/ 30</span>
+    <div class="inventory"><kbd id="slot">2</kbd><strong id="otherGun">P15</strong><i></i><kbd>F</kbd><span id="otherInspect">检视</span></div>
+  </div>
+  <div id="examine"><small id="inspectLabel"></small><strong id="modelName"></strong><span><kbd>F</kbd> 结束检视</span></div>
+  <div id="skills">
+    <div class="skill" id="ropeBox"><svg><use href="#hook"/></svg><label>E</label><span></span></div>
+    <div class="skill" id="boostBox"><svg><use href="#dash"/></svg><label>SHIFT</label><span></span></div>
+  </div>
+  <div id="speed"></div>
+  <div id="intro"></div>
+</div>
+<div id="toast" hidden></div>
+<script src="./game.js"></script>
+<!--
+Original imagery created for SKYRIFT with the built-in image generator.
+
+harbor.png
+Use case: photorealistic-natural. Create an original atmospheric modern military shooter main menu BACKGROUND image only, cinematic 16:9 widescreen 2048 by 1152. A freeze-frame photographed like a big budget live-action action thriller in a rain-damp industrial cargo port at first light. A single original fictional adult special operations soldier dominates the RIGHT HALF, waist up, 3/4 view, facing towards the left, focused intense eyes scanning the roofline to the left, otherwise completely anonymous and face covered by plain dark olive fabric balaclava with no pattern. Head center at x=73%, y=30%, leave room above helmet. Worn near-black tactical helmet with raised dual night vision tubes and communications headset, dark charcoal and faded ranger-green combat gear, dusty hand-stitched webbing, shoulder radio, work gloves, visible tactical carabiner and rope coil. Carries a highly detailed dark graphite carbine, tan polymer components with reflex optic, and long suppressor across the chest at a low ready position pointing diagonally to lower left, both hands on weapon. Unposed feeling, exceptionally real fabric fibers and matte metal weathering. Behind him mist, massive shipping cranes, industrial gantries, distant utility helicopter in bright sky near center, hint of a fire, a few tiny amber sparks and rain particles, smoke. Cold smoky desaturated slate-teal shadows, pale silver sky, amber backlight from low sun behind subject at screen right outlining shoulder, dramatic high contrast, realistic lens depth and slight film grain. Keep the left 42 percent as calm deep dark industrial shadows and foggy negative space for future title overlay, with faint out-of-focus shipping containers. Sharpest detail on eyes and gear. Full bleed edge to edge. No written text, no logos, no flags or insignia, no skull design, no UI, no game title, no watermark, no border. Unique character and original composition.
+
+concrete.png
+Use case: photorealistic-natural. Square 1024x1024 texture for a 3D environment. Orthographic close frontal photo of a seamless tileable expanse of weathered medium-grey cast concrete in an industrial shipyard, edge to edge. A single continuous mineral surface, fine aggregate and small pores, uneven mottled cloudy grayscale tones, hairline cracks, subtle worn abrasions, dirt, a few dark thin water streaks and stains scattered throughout. High resolution realistic industrial material, high micro contrast. Neutral albedo under completely even diffuse lighting, flat exposure. No seams or dividers, no large shapes, no joints, no gaps, no lines around edges or frames, no objects or background, no white border, no text, no logos. All four edges match to be used as a seamlessly repeating PBR material.
+
+storm.png
+Use case: photorealistic-natural. An original photographic 360 degree FULL equirectangular panoramic environment map for an immersive maritime port. Landscape ratio 2:1, high resolution. Level flat horizon exactly along horizontal center mid-line with no tilt, seamless wrap from left to right edge, zenith at top, bottom is ground looking straight down. Photographed from the vantage of a very tall tower high over open dark harbor waters. The whole upper half is a superbly detailed photoreal dramatic cinematic storm clearing in late afternoon: monumental charcoal blue/steel gray rain clouds, white gilded edges, jagged fragments of blue gray sky, an intense warm ivory sunset breaks through clouds at exactly x=45%, y=40% with thin diagonal shafts of light and radiant orange underlighting, layers of smoky aerial haze glowing gold toward the horizon, contrasted with textured billowing cool gray clouds looming overhead, natural high dynamic range. Along the central horizon only a thin strip of industrial seaport silhouette in the distance, clusters of tall container cranes, hazy mountains and docks at a great distance and some smoke columns. The bottom half of panorama is uninterrupted ocean water, textured with ripples and soft reflected light, a couple tiny distant container ships. No foreground, no deck, no visible tower or camera, no titles, no words, no birds, no logo, no watermark, no borders. Realistic cinematic photographic sky texture.
+
+alloy.png
+Use case: photorealistic-natural. An industry-quality seamless square 1:1 tiling PBR texture map of dark faded charcoal gunmetal grey painted steel, heavily used industrial equipment, orthographic straight-on scan in even diffuse exposure. High detail at micro scale. The finely grained dark gray powdercoat has countless fine hairline silver scratches, one or two long scattered grazes, small patches of chipped matte paint with a little bare silver steel poking through at random points, scattered smears of oil, worn scuff marks and subtle hand rubbed polish variations, occasional tiny dots of oxidized brown. Extremely realistic. Mostly quiet and dark grey with interesting tactile variations. A single flat continuous area edge-to-edge with NO fasteners, seams, bolts, logos, printing, objects, borders, panel lines or other geometry. All four edges tile seamlessly. Used as a wrapped material on 3D models in a AAA military shooter.
+
+tarmac.png
+Use case: photorealistic-natural. Original 1:1 square tileable texture. Top down orthographic high detail photograph of a continuous patch of 4 meters by 4 meters of a very rugged dark industrial asphalt rooftop surface. Rain-darkened, worn, gritty mid gray with intricate hairline cracks, chipped fine blue-grey aggregate and dusty natural medium gray variations, faint traces of heavy equipment traffic, tiny bits of crumbled black gravel. Rough, neglected, hard-worn. Detailed micro texture. Dry enough to see its gritty material. PBR albedo scan under even ambient light. No mirror reflections or light sources. Seamless repeating tile with matched edges. No curbs or borders, no painted markings, no buildings, no objects, no plants, no people, no typography.
+
+Additional CC0 1.0 game resources
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Freesound. Embedded public HQ MP3 previews, edited at playback in Web Audio.
+qubodup, M4 Carbine Rifle Shot (Sgt. Collin Mackall recording)
+https://freesound.org/people/qubodup/sounds/854173/
+unfa, Weapons_Handun_Shot
+https://freesound.org/people/unfa/sounds/565130/
+qubodup, Assault Rifle Reload (from serøtōnin)
+https://freesound.org/people/qubodup/sounds/815879/
+qubodup, G17 Handling 06 (from Stoniac)
+https://freesound.org/people/qubodup/sounds/844189/
+qubodup, Gun Click 7 (from MeeMd1c)
+https://freesound.org/people/qubodup/sounds/844172/
+Nox_Sound, Foley_Ammo_Bullet_Shell_Concrete_Drop_Sequence_Mono.wav
+https://freesound.org/people/Nox_Sound/sounds/490309/
+martian, Foley bullet hit metal 02.wav
+https://freesound.org/people/martian/sounds/182263/
+
+3DAssets.dev — FPS Guns and Shooting Range. Magazines refitted and retextured. Steel popper target with custom finish and animation.
+https://3dassets.dev/packs/fps-weapon-set-and-firing-range
+https://3dassets.dev/assets/fps-weapon-set-and-firing-range-carbine-magazine-40651fe8
+https://3dassets.dev/assets/fps-weapon-set-and-firing-range-pistol-magazine-38e358a2
+https://3dassets.dev/assets/fps-weapon-set-and-firing-range-steel-popper-7447d855
+
+The MIT License
+
+Copyright © 2010-2024 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-->
+</body>
+</html>

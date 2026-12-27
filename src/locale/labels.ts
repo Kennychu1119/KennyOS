@@ -7,6 +7,7 @@ import type { Language } from './context'
 
 const appLabels: Record<AppId, string> = {
   intelligence: 'KennyOS Intelligence',
+  skyrift: 'SKYRIFT',
   showcase: '作品集', about: '关于', pitwall: 'PITWALL', atlas: 'Atlas Research',
   lab: '实验台', files: '文件', terminal: '终端', github: 'GitHub', contact: '联系', settings: '设置',
 }
@@ -18,6 +19,7 @@ export function desktopAbout(language: Language) {
 }
 
 const objects: Record<ObjectId, string> = {
+  skyrift: 'SKYRIFT',
   github: '开源主页',
   monitor: '主显示器', pitwall: 'PITWALL', prism: 'C-PRISM', atlas: 'Atlas Research',
   lamp: '台灯', keyboard: '机械键盘', window: '全景落地窗', artwork: '墙面照片', gallery: '开发留影',

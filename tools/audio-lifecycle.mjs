@@ -146,6 +146,11 @@ test('consent, arrival, uninterrupted lifecycle, independent mix, hidden tab and
   assert.ok(context.gains[2].gain.targets.at(-1) < 1)
   audio.scene(true, false)
   assert.equal(context.gains[2].gain.targets.at(-1), .7)
+  audio.game(true)
+  assert.ok(Math.abs(context.gains[2].gain.targets.at(-1) - .7 * .38) < 1e-9)
+  assert.equal(context.tracks.length, 1, 'Game ducking preserves the current source')
+  audio.game(false)
+  assert.equal(context.gains[2].gain.targets.at(-1), .7)
   audio.scene(false, false)
   audio.arrive()
   assert.equal(context.tracks.length, 1, 'Scene changes and virtual power do not restart playback')
@@ -204,22 +209,43 @@ test('no file, an HTML fallback or a failed decode creates no playback', async t
   assert.equal(context.tracks.length, 0)
 })
 
-test('preload caches soundtrack bytes so play starts without a second fetch', async t => {
+test('preload caches soundtrack bytes without decoding or creating an audio context before consent', async t => {
   let requests = 0
+  let contexts = 0
+  let offlineContexts = 0
+  const offlineDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'OfflineAudioContext')
+  Object.defineProperty(globalThis, 'OfflineAudioContext', {
+    configurable: true,
+    value: class {
+      constructor() { offlineContexts++ }
+    },
+  })
+  t.after(() => {
+    if (offlineDescriptor) Object.defineProperty(globalThis, 'OfflineAudioContext', offlineDescriptor)
+    else delete globalThis.OfflineAudioContext
+  })
   t.mock.method(globalThis, 'fetch', async () => {
     requests++
     return new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'audio/mpeg' } })
   })
   const context = new Context()
-  const audio = createAudioEngine(soundtrackRoute, () => context)
+  const decode = t.mock.method(context, 'decodeAudioData')
+  const audio = createAudioEngine(soundtrackRoute, () => { contexts++; return context })
   t.after(() => audio.dispose())
   await audio.preload()
   assert.equal(requests, 1)
+  assert.equal(contexts, 0)
+  assert.equal(offlineContexts, 0)
+  assert.equal(decode.mock.callCount(), 0)
   assert.equal(audio.snapshot().status, 'ready')
   audio.arrive()
+  assert.equal(contexts, 0)
   audio.play()
   await settle()
   assert.equal(requests, 1)
+  assert.equal(contexts, 1)
+  assert.equal(offlineContexts, 0)
+  assert.equal(decode.mock.callCount(), 1)
   assert.equal(audio.snapshot().playing, true)
   assert.equal(context.tracks.length, 1)
 })
